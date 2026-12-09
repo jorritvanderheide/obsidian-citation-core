@@ -10,36 +10,53 @@ new step goes there, in its place in the order.
 2. **Strip comments** (`stripComments`). `%%…%%` and `<!-- … -->`, across lines
    and past code, each closed only by its own marker. A comment left open runs
    to the end of the note, to be safe.
-3. **Make Markdown links wikilinks** (`wikilinked`). Obsidian writes a link to a
+3. **Put embedded notes in** (`embedNotes`), when the plugin gives the vault
+   a `read`. Due Credit does; In the Open and Take the Floor don't, so their
+   embedded notes are left out in step 12. `![[note]]` is the note without
+   its leading H1, which is its title, as the note's own H1 is the document's,
+   `![[note#Heading]]` the heading and its section, and `![[note#^abc]]`
+   the paragraph, list item or table that block ID names. The embedded text
+   loses its properties and comments first, so a comment left open in it ends
+   where it does. Embeds in it go in too, except one of a note it's already
+   inside. Its footnotes get labels of their own, so its `[^1]` stays apart
+   from the note's. Under a quote or list item, the text goes in under the
+   same quote or item. An embed in a sentence splits the paragraph around it,
+   and one in a table row is left out, since a cell can't hold a paragraph.
+   Every step after this one reads the embedded text as part of the note, so
+   its links are checked and cited, its headings move up with the rest, and
+   its images are found. A link in it is found from the note being exported,
+   which is the same note unless two notes share a name.
+4. **Make Markdown links wikilinks** (`wikilinked`). Obsidian writes a link to a
    note either way, and reads `[Smith](smith-2017.md)` as `[[smith-2017|Smith]]`,
    so every step after this one has one kind of link. A path without an
    extension is a note too, as Obsidian reads it, and a title is dropped. The
    pipe is written `\|`, which holds in a table row and reads as `|`
    everywhere else. Web addresses, anchors, folders, other files and images
    stay as they are.
-4. **Strip block IDs** (`stripBlockIds`). `^abc123` at the end of a line, or on
+5. **Strip block IDs** (`stripBlockIds`). `^abc123` at the end of a line, or on
    a line of its own.
-5. **Drop plugin blocks** (`dropPluginBlocks`). Fenced `dataview`,
+6. **Drop plugin blocks** (`dropPluginBlocks`). Fenced `dataview`,
    `dataviewjs`, `tasks`, `query` and `base` blocks, because an export would
    show only their query.
-6. **Strip tags** (`stripTags`). A line of tags goes, line and all. A tag in a
+7. **Strip tags** (`stripTags`). A line of tags goes, line and all. A tag in a
    sentence stays as its word: `#project/alpha` is "project/alpha".
-7. **Check the citations** (`missingKeys`), on the note as written, before any
+8. **Check the citations** (`missingKeys`), on the note as written, before any
    link is pointed at its key. See [Citations](https://codeberg.org/BW20/obsidian-due-credit/src/branch/main/docs/citations.md#the-check-before-an-export) in Due Credit.
-8. **Rewrite footnotes** (`footnotes`) the way pandoc reads them, which isn't
+9. **Rewrite footnotes** (`footnotes`) the way pandoc reads them, which isn't
    always how Obsidian does: a definition gets a blank line before it, a
    reference gets the spelling of its definition, and a label defined twice
    keeps its first definition.
-9. **Point links to paper notes at their keys** (`citeByKey`).
-10. **Lift headings** (`liftHeadings`). A leading H1 becomes the title and
+10. **Point links to paper notes at their keys** (`citeByKey`).
+11. **Lift headings** (`liftHeadings`). A leading H1 becomes the title and
     every other heading moves up a level, unless the note uses H1 for its own
     sections further down.
-11. **Resolve images** (`imageLinks`, then `imageEmbeds`). A markdown image
+12. **Resolve images** (`imageLinks`, then `imageEmbeds`). A markdown image
     of a file in the vault, `![A chart](figure.png)`, and an embed,
     `![[figure.png|300]]`, both become a markdown image of the file Obsidian
     would show, the second 300 pixels wide; `![[figure.png|A chart|300]]` is
     both. Images on the web stay as they are.
-    Other embeds, such as notes, PDFs and canvases, are dropped.
+    Other embeds, such as PDFs, canvases, and notes that weren't put in, are
+    dropped.
 
 Then `documentMetadata` builds the metadata: the title (the lifted H1, the
 `title` property, or the file name), the reference list's heading, and only the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { citeByKey, dropPluginBlocks, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, segments, splitComments, splitFrontmatter, stripBlockIds, stripComments, stripTags, unshown, wikilinked, wikilinks } from '../src/core/markdown';
+import { citeByKey, dropPluginBlocks, embedNotes, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, segments, splitComments, splitFrontmatter, stripBlockIds, stripComments, stripTags, unshown, wikilinked, wikilinks } from '../src/core/markdown';
 
 describe('segments', () => {
 	// Each of these took seconds to a minute when every level of nesting read
@@ -569,5 +569,69 @@ describe('splitComments', () => {
 
 	it('keeps code inside a comment as its words, and code outside as text', () => {
 		expect(splitComments('`%%a%%` %%b `c` d%%')).toEqual({ visible: '`%%a%%` ', comments: [{ at: 8, text: 'b `c` d' }] });
+	});
+});
+
+describe('embedNotes', () => {
+	const vault: Record<string, string> = {
+		Method: '---\ntags: [draft]\n---\nWe asked people. %%ask Ann%%\n\nThen we counted.\n',
+		Draft: '# Draft\n\nIntro.\n\n## Method\n\nWe asked.\n\n### Detail\n\nIn May.\n\n## Results\n\nIt worked.\n\n```\n## Method\n```\n',
+		Blocks: 'Before.\n\nA claim\nover two lines. ^claim\n\n- one\n- two ^item\n  - nested\n- three\n\n| a |\n| - |\n\n^table\n',
+		Open: 'Visible. %%never closed\n',
+		Loop: 'Loop ![[Loop]] and ![[Back]].\n',
+		Back: 'Back ![[Loop]].\n',
+		Noted: 'Claim.[^1]\n\n[^1]: Embedded note.\n',
+		Nested: 'Outer ![[Method]]\n',
+		Titled: '---\na: b\n---\n\n# Title %%draft%%\n\nFirst.\n\n# Part two\n\nSecond.\n',
+	};
+	const note = (linkpath: string) => (linkpath in vault ? { path: `${linkpath}.md`, text: vault[linkpath]! } : null);
+
+	it('puts a note in, without its properties and comments', () => {
+		expect(embedNotes('Intro.\n\n![[Method]]\n\nEnd.\n', note)).toBe('Intro.\n\n\nWe asked people. \n\nThen we counted.\n\n\nEnd.\n');
+	});
+
+	it('closes a comment left open in the embedded note before the note goes on', () => {
+		expect(embedNotes('![[Open]]\n\nMine.\n', note)).toBe('\nVisible.\n\n\nMine.\n');
+	});
+
+	it('leaves out the title of a whole note, its leading H1, and keeps an H1 further down', () => {
+		expect(embedNotes('![[Draft]]\n', note)).toBe('\nIntro.\n\n## Method\n\nWe asked.\n\n### Detail\n\nIn May.\n\n## Results\n\nIt worked.\n\n```\n## Method\n```\n\n');
+		expect(embedNotes('![[Titled]]\n', note)).toBe('\nFirst.\n\n# Part two\n\nSecond.\n\n');
+		expect(embedNotes('![[Draft#Draft]]\n', note)).toContain('# Draft\n');
+	});
+
+	it('puts a heading in with its section, down to the next heading as high, and finds it as a link names it', () => {
+		expect(embedNotes('![[Draft#Method]]\n', note)).toBe('\n## Method\n\nWe asked.\n\n### Detail\n\nIn May.\n\n');
+		expect(embedNotes('![[Draft#Draft#Detail]]\n', note)).toBe('\n### Detail\n\nIn May.\n\n');
+		expect(embedNotes('![[Draft#results]]\n', note)).toBe('\n## Results\n\nIt worked.\n\n```\n## Method\n```\n\n');
+	});
+
+	it('puts in the paragraph a block ID ends, a list item with what is nested, or the block above a lone ID', () => {
+		expect(embedNotes('![[Blocks#^claim]]\n', note)).toBe('\nA claim\nover two lines. ^claim\n\n');
+		expect(embedNotes('![[Blocks#^item]]\n', note)).toBe('\n- two ^item\n  - nested\n\n');
+		expect(embedNotes('![[Blocks#^table]]\n', note)).toBe('\n| a |\n| - |\n\n');
+	});
+
+	it('goes on under a quote or a list item', () => {
+		expect(embedNotes('> ![[Method]]\n', note)).toBe('> \n> We asked people. \n>\n> Then we counted.\n>\n');
+		expect(embedNotes('- ![[Method]]\n- next\n', note)).toBe('- We asked people. \n\n  Then we counted.\n\n- next\n');
+	});
+
+	it('splits a paragraph around an embed in a sentence', () => {
+		expect(embedNotes('See ![[Blocks#^claim]] here.\n', note)).toBe('See \n\nA claim\nover two lines. ^claim\n\n here.\n');
+	});
+
+	it('reads embeds in an embedded note, but never one of a note it is inside', () => {
+		expect(embedNotes('![[Nested]]\n', note)).toBe('\nOuter \n\nWe asked people. \n\nThen we counted.\n\n');
+		expect(embedNotes('![[Loop]]\n', note)).toBe('\nLoop ![[Loop]] and \n\nBack ![[Loop]].\n\n.\n\n');
+	});
+
+	it('gives an embedded note its own footnote labels', () => {
+		expect(embedNotes('Mine.[^1]\n\n![[Noted]]\n\n[^1]: Mine.\n', note)).toBe('Mine.[^1]\n\n\nClaim.[^1-embed1]\n\n[^1-embed1]: Embedded note.\n\n\n[^1]: Mine.\n');
+	});
+
+	it('leaves an image, a note it cannot read, a part that is not there, a table row and code as written', () => {
+		const text = '![[a.png]] ![[Gone]] ![[Draft#Nothing]] ![[Blocks#^none]] `![[Method]]`\n\n| ![[Method]] |\n\n```\n![[Method]]\n```\n';
+		expect(embedNotes(text, note)).toBe(text);
 	});
 });

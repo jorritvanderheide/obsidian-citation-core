@@ -4,6 +4,16 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
+## Unreleased
+
+- An embedded note can go in with the note. When a plugin gives the vault a
+  `read`, `prepare` puts `![[note]]`, `![[note#Heading]]` and
+  `![[note#^block]]` in as the text Obsidian shows there (`embedNotes`),
+  without the embedded note's properties and comments, a whole note without
+  its leading H1, which is its title, and with footnote
+  labels of its own. Without `read`, nothing changes: an embedded note is
+  left out, as before.
+
 ## 0.6.0
 
 - A note can be read as slides. `slidesOf` splits it at each `---` and keeps each

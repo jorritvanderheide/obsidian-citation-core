@@ -74,6 +74,16 @@ describe('prepare', () => {
 		expect(prepare('Intro.\n\n![[My idea]]\n\n![[figure.png]]\n', vault, options).markdown).toBe('Intro.\n\n\n![](<C:/v/Attachments/figure.png>)\n');
 	});
 
+	it('puts an embedded note in when the vault can read it, and checks and cites its links as the note', () => {
+		const texts: Record<string, string> = {
+			'Notes/My idea.md': '---\ntags: [idea]\n---\n# Idea\n\nAs [[Marsh (2024) The Quiet Archive|Marsh]] and [[okafor2019]] show. %%mine%% ^idea\n',
+		};
+		const reading: Vault = { ...vault, read: (path) => texts[path] ?? null };
+		const { markdown, missing } = prepare('Intro.\n\n![[My idea]]\n\n![[My idea#^idea]]\n\n![[figure.png]]\n', reading, options);
+		expect(markdown).toBe('Intro.\n\n\nAs [[marsh2024|Marsh]] and [[okafor2019]] show.\n\n\n\nAs [[marsh2024|Marsh]] and [[okafor2019]] show.\n\n\n![](<C:/v/Attachments/figure.png>)\n');
+		expect(missing.papers).toEqual(['okafor2019']);
+	});
+
 	it('points a renamed note at a key with a slash, and finds that key and one linked by it in the bibliography', () => {
 		const keys = new Set(['jones/2019']);
 		const { markdown, missing } = prepare('Quoted [[jones-2019|jones-2019, p. 12]] and [[jones/2019]].\n', vault, { ...options, keys });

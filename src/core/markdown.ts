@@ -594,6 +594,146 @@ export function imageEmbeds(text: string, resolve: (linkpath: string) => string 
 	);
 }
 
+/** A note an embed resolves to: its path in the vault, and its text. */
+export interface EmbeddedNote {
+	path: string;
+	text: string;
+}
+
+const NOTE_EMBED = /!\[\[([^\]|#^]+)([#^][^\]|]*)?(?:\|[^\]]*)?\]\]/g;
+// What a line opens with that an embed's text has to go on under: quotes, then
+// indentation and a list marker.
+const CONTAINERS = /^((?:[ \t]*>)*)([ \t]*(?:(?:[*+-]|\d{1,9}[.)])[ \t]+)?)/;
+const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*\r?\n?$/;
+const LIST_ITEM = /^([ \t]*)(?:[*+-]|\d{1,9}[.)])[ \t]/;
+
+/** A heading as a link names it: Obsidian writes the characters a link can't hold as spaces. */
+const headingKey = (heading: string) =>
+	heading
+		.replace(/[#|^:%[\]\\]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.toLowerCase();
+
+/**
+ * The part of a note an embed's `#Heading` or `#^block` names, or null when
+ * the note has no such part. A heading takes its section with it, down to the
+ * next heading as high; `#A#B` is the heading B under A, found by B. A block
+ * is the paragraph its ID ends, the list item with what is nested in it, or,
+ * for an ID on a line of its own, the block right above.
+ */
+function partOf(text: string, subpath: string): string | null {
+	const lines = text.split(/(?<=\n)/);
+	const kinds = lineKinds(lines);
+	const prose = (i: number) => kinds[i]?.kind !== 'fence' && kinds[i]?.kind !== 'in fence';
+	const blank = (line: string) => line.trim() === '';
+
+	const block = /^#?\^([A-Za-z0-9-]+)$/.exec(subpath);
+	if (!block) {
+		const wanted = headingKey(subpath.split('#').filter((part) => part.trim() !== '').at(-1) ?? '');
+		const start = lines.findIndex((line, i) => prose(i) && headingKey(HEADING.exec(line)?.[2] ?? '\0') === wanted);
+		if (start === -1) return null;
+		const level = HEADING.exec(lines[start]!)![1]!.length;
+		let end = start + 1;
+		while (end < lines.length && !(prose(end) && (HEADING.exec(lines[end]!)?.[1]?.length ?? 7) <= level)) end++;
+		return lines.slice(start, end).join('');
+	}
+
+	const id = block[1]!;
+	const ends = new RegExp(`(?:^|[ \\t])\\^${id}[ \\t]*\\r?\\n?$`);
+	const at = lines.findIndex((line, i) => prose(i) && ends.test(line));
+	if (at === -1) return null;
+	const line = lines[at]!;
+	if (line.trim() === `^${id}`) {
+		// Obsidian writes a blank line between a table or a quote and its ID.
+		let to = at;
+		while (to > 0 && blank(lines[to - 1]!)) to--;
+		let from = to;
+		while (from > 0 && !blank(lines[from - 1]!)) from--;
+		return lines.slice(from, to).join('');
+	}
+	const item = LIST_ITEM.exec(line);
+	if (item) {
+		const indent = item[1]!.length;
+		let to = at + 1;
+		while (to < lines.length && !blank(lines[to]!) && /^[ \t]*/.exec(lines[to]!)![0].length > indent) to++;
+		return lines
+			.slice(at, to)
+			.map((nested) => nested.slice(indent))
+			.join('');
+	}
+	if (HEADING.test(line)) return line;
+	let from = at;
+	while (from > 0 && !blank(lines[from - 1]!) && !HEADING.test(lines[from - 1]!)) from--;
+	return lines.slice(from, at + 1).join('');
+}
+
+/**
+ * Every `![[note]]`, `![[note#Heading]]` and `![[note#^block]]` as the text
+ * Obsidian shows there, from the note `note` resolves it to.
+ *
+ * The embedded text loses its properties and comments first, the way the
+ * note does, so a comment left open in it ends with it. A whole note loses
+ * its leading H1 too, which is its title, as the note's own is lifted into the
+ * document's: a chapter embedded in a thesis starts under the thesis's own
+ * heading for it. A `#Heading` keeps its heading. Its embeds are read
+ * too, except one of a note it is already inside, which would never end. Its
+ * footnotes get labels of their own, so its `[^1]` and the note's are two
+ * footnotes. On a line of its own, the text goes in as the blocks it is, under
+ * the quote or list item the embed is in; in a sentence, it splits the
+ * paragraph around it, as Obsidian draws it.
+ *
+ * What isn't transcluded is left as written, for `imageEmbeds`: an image, a
+ * note that can't be read, a heading or block that isn't there, and an embed
+ * in a table row, which can't hold blocks.
+ */
+export function embedNotes(text: string, note: (linkpath: string) => EmbeddedNote | null): string {
+	let count = 0;
+	const embed = (text: string, inside: string[]): string => {
+		let lineStart = true;
+		return segments(text)
+			.map((segment) => {
+				const startsLine = lineStart;
+				lineStart = segment.text.endsWith('\n');
+				if (segment.code) return segment.text;
+				return segment.text.replace(NOTE_EMBED, (match: string, target: string, subpath: string | undefined, offset: number, prose: string) => {
+					if (isImage(target)) return match;
+					const lineFrom = prose.lastIndexOf('\n', offset - 1) + 1;
+					const before = lineFrom > 0 || startsLine ? prose.slice(lineFrom, offset) : null;
+					if (before !== null && /^(?:[ \t]*>)*[ \t]*\|/.test(before)) return match;
+					const found = note(linkpathOf(target.trim()));
+					if (found === null || inside.includes(found.path)) return match;
+					const body = stripComments(splitFrontmatter(found.text).body);
+					const part = subpath ? partOf(body, subpath.replace(/\\$/, '')) : body.replace(LEADING_H1, '');
+					if (part === null) return match;
+
+					const n = ++count;
+					const labelled = outsideCode(part, (words) => words.replace(FOOTNOTE, (_: string, label: string) => `[^${label}-embed${n}]`));
+					const lines = embed(labelled, [...inside, found.path])
+						.replace(/^(?:[ \t]*\r?\n)+/, '')
+						.trimEnd()
+						.split(/\r?\n/);
+					const containers = before === null ? null : CONTAINERS.exec(before);
+					const under = containers ? containers[1]! + containers[2]!.replace(/\S/g, ' ') : '';
+					const gap = under.trimEnd();
+					const words = lines.map((line, i) => (i === 0 ? line : line === '' ? gap : under + line)).join('\n');
+					if (words === '') return '';
+
+					const lineTo = prose.indexOf('\n', offset + match.length);
+					const after = prose.slice(offset + match.length, lineTo === -1 ? undefined : lineTo);
+					if (containers && containers[0].length === before!.length && after.trim() === '') {
+						// A list item goes on from its marker: a blank line there would end it.
+						const listed = /\S/.test(containers[2]!);
+						return `${listed ? '' : `\n${under}`}${words}\n${gap}`;
+					}
+					return `\n${gap}\n${under}${words}\n${gap}\n${under}`;
+				});
+			})
+			.join('');
+	};
+	return embed(text, []);
+}
+
 /** `![description](path "title")`, with the path in `<…>` or not. */
 const MARKDOWN_IMAGE = /!\[((?:[^\]\\]|\\.)*)\]\(\s*(<[^>\n]*>|[^\s)]+)(\s+"[^"\n]*")?\s*\)/g;
 /** An address with a scheme, `https:` or `data:`, which is no file in the vault. */

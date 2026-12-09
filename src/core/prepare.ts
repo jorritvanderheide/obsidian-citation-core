@@ -2,7 +2,7 @@
 import { inFolder } from './paths';
 import { keyOf, linkpathOf, missingKeys, propertyKey } from './citations';
 import { documentMetadata, postMetadata, type Post } from './document';
-import { citeByKey, dropPluginBlocks, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, splitFrontmatter, stripBlockIds, stripComments, stripTags, wikilinked, wikilinks, unshown, type Unshown } from './markdown';
+import { citeByKey, dropPluginBlocks, embedNotes, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, splitFrontmatter, stripBlockIds, stripComments, stripTags, wikilinked, wikilinks, unshown, type Unshown } from './markdown';
 
 /** What a link resolves to, from the note being exported. */
 export interface Linked {
@@ -20,6 +20,12 @@ export interface Vault {
 	resolve(linkpath: string): Linked | null;
 	/** A frontmatter block, parsed. */
 	parseYaml(yaml: string): unknown;
+	/**
+	 * The text of a note, by its path in the vault, or null when it can't be
+	 * read. Given, an embedded note goes in with the note (`embedNotes`);
+	 * without it, an embedded note is left out.
+	 */
+	read?(path: string): string | null;
 }
 
 export interface Options {
@@ -78,7 +84,9 @@ export interface Missing {
 /**
  * The note, made into pandoc's input.
  *
- * First what never leaves: comments, then block IDs, plugins' code blocks and
+ * First what never leaves: comments. Then, when the vault can read a note,
+ * embedded notes go in, without their own comments, so that every step after
+ * reads them as part of the note. Then block IDs, plugins' code blocks and
  * tags, which mean nothing outside the vault, with Markdown links to the vault
  * made the wikilinks Obsidian reads them as. The check reads the note then,
  * before any link is pointed at its key. Then footnotes are written the
@@ -110,7 +118,14 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 
 	const { yaml, body } = splitFrontmatter(text);
 	const visible = stripComments(body);
-	const prose = stripTags(dropPluginBlocks(stripBlockIds(wikilinked(visible))));
+	const embedded = (linkpath: string) => {
+		const linked = resolve(linkpath);
+		if (linked === null || !linked.path.endsWith('.md')) return null;
+		const text = vault.read?.(linked.path) ?? null;
+		return text === null ? null : { path: linked.path, text };
+	};
+	const whole = vault.read ? embedNotes(visible, embedded) : visible;
+	const prose = stripTags(dropPluginBlocks(stripBlockIds(wikilinked(whole))));
 	const targets = wikilinks(prose).map(({ target, words }) => ({ target, words, linkpath: linkpathOf(target).trim() }));
 	const check = (named: (link: { target: string; linkpath: string }) => string | null) =>
 		options.keys ? missingKeys(targets, named, options.keys) : [];
