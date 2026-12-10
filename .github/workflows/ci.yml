@@ -41,3 +41,39 @@ jobs:
                   persist-credentials: false
             - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
             - run: nix flake check -L
+
+    # What differs on Windows and macOS (tests/platforms.test.ts), with pandoc
+    # installed the way most people do there: pandoc.org's installer on
+    # Windows, Homebrew on a Mac. And typst, for a PDF without TeX.
+    platforms:
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [windows-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+              with:
+                  node-version: 24
+                  cache: 'npm'
+            - run: npm ci --ignore-scripts
+            - name: Pandoc and typst, on Windows
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  Invoke-WebRequest https://github.com/jgm/pandoc/releases/download/3.13/pandoc-3.13-windows-x86_64.msi -OutFile pandoc.msi
+                  Start-Process msiexec -Wait -ArgumentList '/i', 'pandoc.msi', '/qn', 'ALLUSERS=1'
+                  "C:\Program Files\Pandoc" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+                  Invoke-WebRequest https://github.com/typst/typst/releases/latest/download/typst-x86_64-pc-windows-msvc.zip -OutFile typst.zip
+                  Expand-Archive typst.zip -DestinationPath "$env:RUNNER_TEMP\typst"
+                  (Get-ChildItem "$env:RUNNER_TEMP\typst" -Directory | Select-Object -First 1).FullName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+            - name: Pandoc and typst, on macOS
+              if: runner.os == 'macOS'
+              run: brew install pandoc typst
+            - run: pandoc --version
+            - run: typst --version
+            - run: npx vitest run tests/platforms.test.ts
