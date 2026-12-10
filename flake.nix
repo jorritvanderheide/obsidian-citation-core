@@ -19,8 +19,8 @@
         pkgs = import nixpkgs { inherit system; };
         package = builtins.fromJSON (builtins.readFile ./package.json);
 
-        # The pandoc the tests pin, 3.13, the built-in one's version
-        # (src/core/built-in.ts): pandoc's own static build, since nixpkgs
+        # The pandoc the tests pin, 3.13 (TESTED_PANDOC in
+        # src/core/installed.ts): pandoc's own static build, since nixpkgs
         # has an older one. On Linux, where CI runs.
         native =
           {
@@ -46,27 +46,10 @@
             cp bin/pandoc $out/bin/
           '';
         };
-
-        # The built-in pandoc, from the same release as a plugin downloads it,
-        # by the same hash.
-        pandocWasm = pkgs.runCommand "pandoc-3.13.wasm" { nativeBuildInputs = [ pkgs.unzip ]; } ''
-          unzip -p ${
-            pkgs.fetchurl {
-              url = "https://github.com/jgm/pandoc/releases/download/3.13/pandoc-3.13-wasm.zip";
-              hash = "sha256-I00gIKfzqaqzh7013zwXyiugB4qCSQ4rPt6JDWSNZP4=";
-            }
-          } pandoc-3.13-wasm/pandoc.wasm > $out
-        '';
-
-        # The built-in pandoc as a `pandoc` command, for the whole suite.
-        pandocBuiltIn = pkgs.writeShellScriptBin "pandoc" ''
-          exec ${pkgs.nodejs_24}/bin/node --no-warnings ${./scripts/pandoc-wasm.mjs} "$@"
-        '';
       in
       {
         # Nothing to build: plugins bundle the source. The check is the type
-        # check, the lint and the tests, against the pinned pandoc, and the
-        # tests again against the built-in one.
+        # check, the lint and the tests, against the pinned pandoc.
         checks.default = pkgs.buildNpmPackage {
           pname = package.name;
           inherit (package) version;
@@ -75,13 +58,11 @@
           npmDepsHash = "sha256-oZ7bxECbNrw1ecr0CBGBZJRtfqfX+0AxSoDFCMoX3E0=";
           nodejs = pkgs.nodejs_24;
           nativeBuildInputs = [ pandoc ];
-          PANDOC_WASM = pandocWasm;
           buildPhase = ''
             runHook preBuild
             npm run typecheck
             npm run lint
             npm test
-            PATH=${pandocBuiltIn}/bin:$PATH PANDOC_BUILT_IN=1 npm test
             runHook postBuild
           '';
           installPhase = "touch $out";
@@ -92,8 +73,6 @@
             pkgs.nodejs_24
             pandoc
           ];
-          # tests/wasm.test.ts runs the built-in pandoc from here.
-          PANDOC_WASM = pandocWasm;
         };
       }
     );

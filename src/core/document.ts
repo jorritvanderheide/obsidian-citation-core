@@ -175,7 +175,7 @@ export interface Run {
 /**
  * How every run reads the note, an export's and a post's, so a note reads the
  * same on a site as in a Word file. The note itself goes in on its own
- * (`Pandoc.run`: stdin, or an input file for the built-in pandoc), and its
+ * (`Pandoc.run`, on stdin), and its
  * metadata in a file of its own: pandoc reads a block between `---` lines as
  * metadata wherever it is, and in the note that is text Obsidian shows, whose
  * keys would travel inside a Word file. The two table syntaxes Obsidian does

@@ -118,8 +118,8 @@ pandoc's Markdown has figures only in a recent pandoc and an older one left the
 caption out. A post in GitHub's Markdown, which has no figures, gets the image
 and its caption in italics as two paragraphs.
 
-The tests expect the pandoc the core's flake pins, the built-in one's version
-(`BUILT_IN` in `src/core/built-in.ts`), because citeproc formats some entries
+The tests expect the pandoc the core's flake pins (`TESTED_PANDOC` in
+`src/core/installed.ts`), because citeproc formats some entries
 differently from one version to the next. Run them in `nix develop`; against
 another pandoc, the first test to fail says so.
 

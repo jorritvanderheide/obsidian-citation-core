@@ -4,9 +4,7 @@ import { readFileSync } from 'fs';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-	// The built-in pandoc takes a second a run, where an installed one takes a
-	// tenth, and some tests run it several times.
-	test: { testTimeout: process.env.PANDOC_BUILT_IN === '1' ? 60_000 : 5_000 },
+	test: { testTimeout: 5_000 },
 	plugins: [
 		{
 			name: 'bundled-files',

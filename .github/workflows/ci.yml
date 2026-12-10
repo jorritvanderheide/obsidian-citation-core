@@ -30,8 +30,8 @@ jobs:
             - run: npm run lint
             - run: npm test
 
-    # The type check, the lint and every test, against the pandoc they expect
-    # and the built-in one, and npmDepsHash against package-lock.json.
+    # The type check, the lint and every test, against the pandoc they expect,
+    # and npmDepsHash against package-lock.json.
     nix:
         runs-on: ubuntu-latest
         timeout-minutes: 30

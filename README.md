@@ -14,19 +14,17 @@ it into its own `main.js` and connects it to Obsidian.
 | Path | What it holds |
 | --- | --- |
 | `src/core/` | Every decision. Pure: no Obsidian imports except type-only ones, no filesystem. Every file has a test named after it. |
-| `src/pandoc.ts` | Running pandoc, an installed one or the built-in one, and writing its files to a temporary folder. |
+| `src/pandoc.ts` | Running the pandoc you installed, and writing its files to a temporary folder. |
 | `src/styles.ts` | The citation styles Zotero has installed, by title, for a settings tab to offer. |
-| `src/wasm.ts` | The built-in pandoc on disk: loading it, checked against its pinned hash, and downloading it. |
 | `src/index.ts` | Everything a plugin imports. |
 | `src/modules.d.ts` | The declarations of the `.lua` and `.ttf` imports, which a plugin copies. |
 | `pandoc/` | The Lua filters. |
 | `fonts/` | Open Sans, for PDF. |
-| `scripts/pandoc-wasm.mjs` | The built-in pandoc as a `pandoc` command, for running the tests against it. |
 | `scripts/release.sh` | Makes a version, as [A new version](#a-new-version) says. The same file is in every plugin. |
 | `scripts/pandoc-floor.sh` | The filter tests against older pandocs, to find the oldest that works. |
-| `tests/` | A test for each file in `src/core/`; `pandoc.test.ts` and `wasm.test.ts`, which run a real pandoc; `styles.test.ts`, on a styles folder it makes; `commonmark.test.ts`, which holds what is code to CommonMark's reference parser on generated notes; and `conformance.test.ts`, which runs only on a vault you point it at. |
-| `vitest.config.ts` | The `.lua` and `.ttf` imports for the tests, as a plugin's esbuild has them, and a longer timeout for the built-in pandoc. |
-| `flake.nix` | The pinned pandoc, as pandoc's static build and its WebAssembly build, and the checks. |
+| `tests/` | A test for each file in `src/core/`; `pandoc.test.ts`, which runs a real pandoc; `styles.test.ts`, on a styles folder it makes; `commonmark.test.ts`, which holds what is code to CommonMark's reference parser on generated notes; and `conformance.test.ts`, which runs only on a vault you point it at. |
+| `vitest.config.ts` | The `.lua` and `.ttf` imports for the tests, as a plugin's esbuild has them. |
+| `flake.nix` | The pinned pandoc, as pandoc's static build, and the checks. |
 | `.forgejo/workflows/newest-pandoc.yml` | Once a month, the filter tests against the newest pandoc, on Codeberg. |
 | `docs/pipeline.md` | Every step from a note to pandoc's input, in order. |
 
@@ -50,37 +48,21 @@ version. This repository's checks have passed on that commit before it is
 tagged, so a plugin doesn't run them again. A plugin that moves to a new one
 carries what its users notice into its own changelog.
 
-## The built-in pandoc
+## Pandoc
 
-The built-in pandoc is pandoc's own WebAssembly build, which a plugin runs
-inside Obsidian for someone who has no pandoc installed or can't install one.
-`src/core/built-in.ts` pins it, pandoc 3.13 from pandoc's release, by the hash
-of the archive and of the file. `src/wasm.ts` downloads it once, when the user
-agrees, into their cache folder (`cacheFolder`). That's outside every vault,
-and the plugins that use it share it.
+The plugins run the pandoc you installed. The built-in pandoc, a WebAssembly
+build a plugin downloaded for someone without one, is gone until people ask for
+it.
 
-- **Which pandoc runs** depends on the **Pandoc** setting (`choosePandoc`).
-  The default, `pandoc`, is an installed pandoc when one is on the PATH, and
-  the built-in one when there isn't. An empty setting counts as the default.
-  Anything else is the path to your own pandoc. `pandocFor` turns the setting
-  into a `Pandoc`.
-- **An installed pandoc is asked its version first** (`pandocAge`). Below
-  3.0 it can't read a note at all, and `pandocFor` refuses it with
-  `tooOldPandoc`. From 3.0 to 3.6.3 it runs, but turns some citations into
-  plain text, so the first run in a session comes with `oldPandoc` as the
-  `Pandoc`'s `notice`, for the plugin to show. A version it can't read runs
-  without a word.
-- **It sees only the vault and the folders it's given.** The vault is `/`, and
-  each folder a file it needs is in gets a name of its own (`Mounts`). It
-  can't see the rest of the disk. Paths go through `Pandoc.see`, a run's
-  through `seen` and your Pandoc arguments through `seenArgs`. The resource
-  path is joined with `Pandoc.delimiter`, which is `:` for the built-in one on
-  every platform, so the same arguments work for either pandoc, on Windows
-  too.
-- **It can't run another program**, such as a PDF engine or your own
-  `--filter`. Those need an installed pandoc.
-- It runs through Node's WASI, in the plugin, so it is desktop only, as the
-  plugins are.
+- **Which pandoc runs** is the **Pandoc** setting (`pandocExecutable`): the
+  pandoc on the PATH by default, or the path you give. `pandocFor` turns the
+  setting into a `Pandoc`. Without one, the message says how to install it,
+  including pandoc's zip file for a computer where you can't install programs.
+- **It's asked its version first** (`pandocAge`). Below 3.0 it can't read a
+  note at all, and `pandocFor` refuses it with `tooOldPandoc`. From 3.0 to
+  3.6.3 it runs, but turns some citations into plain text, so the first run in
+  a session comes with `oldPandoc` as the `Pandoc`'s `notice`, for the plugin
+  to show. A version it can't read runs without a word.
 
 The plugin bundles the source, so its esbuild needs `'.lua': 'text'` and
 `'.ttf': 'binary'` loaders, and declarations for both as in
@@ -89,26 +71,21 @@ The plugin bundles the source, so its esbuild needs `'.lua': 'text'` and
 ## Development
 
 ```sh
-nix develop     # Node.js, the pandoc the tests expect, and the built-in one (Linux)
+nix develop     # Node.js and the pandoc the tests expect (Linux)
 npm install
 npm run typecheck
 npm run lint    # any warning fails it
 npm test        # the filter tests need pandoc on the PATH
-nix flake check # all three, then the tests again on the built-in pandoc
+nix flake check # all three, against the pinned pandoc
 ```
 
 `tests/pandoc.test.ts` runs the filters and the pipeline through a real pandoc,
 and skips what it can't run: everything without pandoc, and the PDF tests
-without xelatex. `tests/wasm.test.ts` runs the built-in pandoc as a plugin
-does, from `PANDOC_WASM`, which `nix develop` sets. `nix flake check` runs the
-whole suite twice, once on the pinned pandoc and once on the built-in one as
-`pandoc` (`scripts/pandoc-wasm.mjs`). The second run skips the PDF tests,
-since the built-in pandoc runs no PDF engine.
+without xelatex, and the typst test without typst.
 
 Citeproc's output changes between pandoc versions, so the expected results are
-for one version, 3.13. That's the built-in pandoc's version, and this flake
-pins the same one as pandoc's own static build for Linux, where CI runs. Move
-the two together, and the hashes in `src/core/built-in.ts` with them.
+for one version, 3.13 (`TESTED_PANDOC`). This flake pins the same one as
+pandoc's own static build for Linux, where CI runs. Move the two together.
 
 Once a month, Codeberg runs `tests/pandoc.test.ts` against the newest pandoc
 (`.forgejo/workflows/newest-pandoc.yml`), with `PANDOC_OTHER_VERSION=1`,
@@ -169,6 +146,4 @@ export. It isn't part of the normal test run, because it needs notes.
 
 Copyright © 2026 Jorrit van der Heide. Licensed under the [EUPL-1.2](LICENSE).
 Open Sans, in [`fonts/`](fonts), is under the
-[SIL Open Font License 1.1](fonts/OFL.txt). The built-in pandoc isn't part of
-this repository or of a plugin's `main.js`: a plugin downloads it from
-pandoc's release, under pandoc's own license, the GPL-2.0-or-later.
+[SIL Open Font License 1.1](fonts/OFL.txt).

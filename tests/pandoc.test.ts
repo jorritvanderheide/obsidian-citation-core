@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { BUILT_IN } from '../src/core/built-in';
+import { TESTED_PANDOC } from '../src/core/installed';
 import { bibKeys, keyOf, renameInAlias } from '../src/core/citations';
 import { inputFiles, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, refused, slideArgs } from '../src/core/document';
 import { footnotes, wikilinked, wikilinks } from '../src/core/markdown';
@@ -35,9 +35,9 @@ const bib = join(dir, 'library.bib');
 writeFileSync(bib, '@article{a,\n  author = {A, Ann},\n  title = {First},\n  year = {2024}\n}\n@article{b,\n  author = {B, Bob},\n  title = {Second},\n  year = {2025}\n}\n@article{smith:2017,\n  author = {Smith, Sam},\n  title = {Colons},\n  year = {2017}\n}\n@article{jones/2019,\n  author = {Jones, Jo},\n  title = {Slashes},\n  year = {2019}\n}\n');
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-// Every test here runs pandoc synchronously, a second at a time on the built-in
-// one, which keeps vitest's worker from answering vitest for minutes on end.
-// A turn of the event loop before each test lets it.
+// Every test here runs pandoc synchronously, which can keep vitest's worker
+// from answering vitest for a long while. A turn of the event loop before each
+// test lets it.
 beforeEach(() => new Promise((resolve) => setImmediate(resolve)));
 
 // The expected output is one pandoc's: citeproc formats some entries
@@ -46,9 +46,9 @@ beforeEach(() => new Promise((resolve) => setImmediate(resolve)));
 // meant for another pandoc, as the monthly one against the newest
 // (.forgejo/workflows/newest-pandoc.yml), sets PANDOC_OTHER_VERSION=1.
 describe.skipIf(!installed() || process.env.PANDOC_OTHER_VERSION === '1')('the pandoc these tests run against', () => {
-	it(`is pandoc ${BUILT_IN.version}, the built-in pandoc's version and CI's`, () => {
+	it(`is pandoc ${TESTED_PANDOC}, the version the plugins are tested with, and CI's`, () => {
 		const found = execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).split('\n')[0];
-		expect(found, `Run the tests in nix develop, which has pandoc ${BUILT_IN.version}`).toBe(`pandoc ${BUILT_IN.version}`);
+		expect(found, `Run the tests in nix develop, which has pandoc ${TESTED_PANDOC}`).toBe(`pandoc ${TESTED_PANDOC}`);
 	});
 });
 
@@ -245,7 +245,7 @@ describe.skipIf(!installed())('one rule, written twice', () => {
 });
 
 // The same rules on inputs made up from a seed, many at once: every link is a
-// paragraph of one note, so pandoc runs once, on the built-in pandoc too.
+// paragraph of one note, so pandoc runs once.
 type Found = { key: string; prefix: string; suffix: string; mode: string } | { words: string };
 
 /** The text of some inlines, as `pandoc.utils.stringify` gives it. */
@@ -559,8 +559,7 @@ describe.skipIf(!installed())('a Word template', () => {
 	});
 });
 
-// The built-in pandoc runs no PDF engine (`scripts/pandoc-wasm.mjs`).
-describe.skipIf(!installed() || !installed('typst') || process.env.PANDOC_BUILT_IN === '1')('a PDF through typst', () => {
+describe.skipIf(!installed() || !installed('typst'))('a PDF through typst', () => {
 	it('comes out, citations and all, in Open Sans', () => {
 		const output = join(dir, 'typst.pdf');
 		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], pdfEngine: 'typst', resourcePath: dir, output }), { input: 'As [[a]] shows, *italic* and **bold**.\n' });
@@ -570,7 +569,7 @@ describe.skipIf(!installed() || !installed('typst') || process.env.PANDOC_BUILT_
 	});
 });
 
-describe.skipIf(!installed() || !installed('xelatex') || process.env.PANDOC_BUILT_IN === '1')('a PDF', () => {
+describe.skipIf(!installed() || !installed('xelatex'))('a PDF', () => {
 	/** The fonts a PDF embeds, which it names when uncompressed. */
 	const embedded = (extra: string[]) => {
 		const output = join(dir, 'set.pdf');

@@ -21,6 +21,14 @@ Each version is a tag, and a plugin pins only a tagged commit.
 - A pandoc-crossref label, like `@fig:sales`, stays a citation in the filter,
   so a `--filter pandoc-crossref` after it can number it. Before, it went
   back to its words, as a handle does.
+- **The built-in pandoc is gone,** until people ask for it: `wasm.ts`,
+  `builtInPandoc`, `Mounts`, `seen`, `seenArgs`, `zipEntry`, `BUILT_IN`,
+  `cacheFolder` and `choosePandoc`. The plugins run the pandoc you installed.
+  `pandocFor(setting, vault, settings)` takes no download any more, and
+  `Pandoc` has no `builtIn`, `see` or `delimiter`: paths go to pandoc as they
+  are, and the resource path is joined with Node's `path.delimiter`. A
+  missing pandoc says how to install it. What stays of `core/built-in.ts` is
+  in `core/installed.ts`, with `TESTED_PANDOC` and `pandocExecutable`.
 - `installedStyles` lists the styles in Zotero's styles folder by title,
   with the name the citation style setting takes, and `styleTitle` reads a
   style's title.

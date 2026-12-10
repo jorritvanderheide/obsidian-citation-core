@@ -9,7 +9,6 @@ export * from './core/paths';
 export * from './core/prepare';
 export * from './core/slides';
 export * from './core/writing';
-export * from './core/built-in';
+export * from './core/installed';
 export * from './pandoc';
 export * from './styles';
-export * from './wasm';

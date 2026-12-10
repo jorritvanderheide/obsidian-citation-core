@@ -1,0 +1,82 @@
+// The installed pandoc: which versions work, and finding a program on the
+// PATH. Nothing here touches the disk.
+import type { PlatformPath } from 'path';
+
+/**
+ * The pandoc the tests run against, and the plugins say they're tested with.
+ * `flake.nix` pins the same one.
+ */
+export const TESTED_PANDOC = '3.13';
+
+/**
+ * The oldest installed pandoc that works. From `reads` on, pandoc reads
+ * `[[…]]` at all (`wikilinks_title_after_pipe`), and from `works` on, every
+ * citation comes out as one: before it, a key with a colon and a link to a
+ * heading stay text, and before 3.6.4 even a plain citation can. Found by
+ * running `tests/pandoc.test.ts` on each release (`scripts/pandoc-floor.sh`),
+ * which a change to a filter or to `reading` runs again.
+ */
+export const OLDEST_PANDOC = { reads: '3.0', works: '3.6.4' } as const;
+
+/** How an installed pandoc compares with `OLDEST_PANDOC`, with the version it said. */
+export type Age = { kind: 'fine' } | { kind: 'old' | 'too old'; version: string };
+
+/**
+ * How old the pandoc is that printed `output` for `--version`. Output that
+ * doesn't start with a version counts as fine, so a pandoc that words it
+ * differently still runs, and says itself what it can't do.
+ */
+export function pandocAge(output: string): Age {
+	const version = /^pandoc(?:\.exe)?[ \t]+(\d+(?:\.\d+)*)/.exec(output.trimStart())?.[1];
+	if (version === undefined) return { kind: 'fine' };
+	if (older(version, OLDEST_PANDOC.reads)) return { kind: 'too old', version };
+	if (older(version, OLDEST_PANDOC.works)) return { kind: 'old', version };
+	return { kind: 'fine' };
+}
+
+/** Whether version `a` comes before `b`, part by part as numbers, so 3.13 is after 3.6.4. */
+function older(a: string, b: string): boolean {
+	const x = a.split('.').map(Number);
+	const y = b.split('.').map(Number);
+	for (let i = 0; i < Math.max(x.length, y.length); i++) {
+		const d = (x[i] ?? 0) - (y[i] ?? 0);
+		if (d !== 0) return d < 0;
+	}
+	return false;
+}
+
+/** What to say when an installed pandoc is too old to read a note. `settings` says where pandoc's path is set. */
+export function tooOldPandoc(version: string, settings: string): string {
+	return `Your pandoc is version ${version}, and it needs to be ${OLDEST_PANDOC.works} or later. Update pandoc, or set the full path to a newer one in ${settings}.`;
+}
+
+/** What to say, once a session, when an installed pandoc runs but loses some citations. */
+export function oldPandoc(version: string): string {
+	return `Your pandoc is version ${version}, which turns some citations into plain text. Update it to ${OLDEST_PANDOC.works} or later.`;
+}
+
+/** The **Pandoc** setting's default: the pandoc on the PATH. */
+export const DEFAULT_PANDOC = 'pandoc';
+
+/** The pandoc the **Pandoc** setting names: a path as given, trimmed, or the one on the PATH when it's empty. */
+export function pandocExecutable(setting: string): string {
+	return setting.trim() || DEFAULT_PANDOC;
+}
+
+/**
+ * Where a program called `name` is on the PATH, as a shell finds it, or null.
+ * Windows also tries the PATHEXT extensions. `exists` says whether a file is
+ * there.
+ */
+export function findOnPath(name: string, env: Record<string, string | undefined>, path: PlatformPath, exists: (file: string) => boolean): string | null {
+	const windows = path.sep === '\\';
+	const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter((dir) => dir !== '');
+	const extensions = windows ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').map((ext) => ext.toLowerCase())] : [''];
+	for (const dir of dirs) {
+		for (const ext of extensions) {
+			const file = path.join(dir, name + ext);
+			if (exists(file)) return file;
+		}
+	}
+	return null;
+}

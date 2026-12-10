@@ -1,10 +1,8 @@
-// Running pandoc: an installed one, or the built-in one, in the plugin.
+// Running the pandoc you installed.
 import { execFile, spawn } from 'child_process';
-import { closeSync, openSync } from 'fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
-import path, { delimiter, join } from 'path';
-import { WASI } from 'wasi';
+import { join } from 'path';
 import afterCiteproc from '../pandoc/after-citeproc.lua';
 import obsidian from '../pandoc/obsidian.lua';
 import postReferences from '../pandoc/post-references.lua';
@@ -14,8 +12,8 @@ import bold from '../fonts/OpenSans-Bold.ttf';
 import boldItalic from '../fonts/OpenSans-BoldItalic.ttf';
 import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
-import { Mounts } from './core/built-in';
 import { MARKDOWN_TEMPLATE, pandocFailure } from './core/document';
+import { oldPandoc, pandocAge, pandocExecutable, tooOldPandoc } from './core/installed';
 
 /** A failure already written as a sentence for the person reading it. */
 export class ExportError extends Error {}
@@ -76,19 +74,9 @@ export async function withFiles<T>(
 	}
 }
 
-/**
- * A pandoc to run: an installed one, or the built-in one (`builtInPandoc`).
- * Arguments are built from paths as `see` gives them, and the resource path
- * joined with `delimiter`, so the same arguments work for either.
- */
+/** The pandoc you installed, to run. */
 export interface Pandoc {
-	/** Whether this is the built-in pandoc, which runs no other program: no PDF engine and no `--filter`. */
-	readonly builtIn: boolean;
-	/** The path pandoc opens a file or folder on disk by. */
-	see(host: string): string;
-	/** What joins the folders of `--resource-path`. */
-	readonly delimiter: string;
-	/** Run pandoc on `input`, the note: on stdin for an installed pandoc, as an input file for the built-in one (`runWasi`). Resolves to what it warned about, if anything. */
+	/** Run pandoc on `input`, the note, on stdin. Resolves to what it warned about, if anything. */
 	run(args: string[], input: string): Promise<string>;
 	/** What pandoc makes of arguments: where it would write, then what it would read, from `--dump-args`. */
 	dumpArgs(args: string[]): Promise<string>;
@@ -114,9 +102,16 @@ export function installedVersion(executable: string, cwd: string, settings = SET
 	});
 }
 
-/** What to say when there's no pandoc at `executable`. */
+/**
+ * What to say when there's no pandoc at `executable`: how to install it, when
+ * it's the default and pandoc isn't installed, or to check the path you set.
+ */
 const missingPandoc = (executable: string, settings: string) =>
-	new ExportError(`Couldn't find pandoc at "${executable}". Check the path in ${settings}, or set it back to "pandoc".`);
+	new ExportError(
+		executable === 'pandoc'
+			? `This needs pandoc, and it isn't installed. Install it from pandoc.org/installing, then restart Obsidian. On a computer where you can't install programs, download pandoc's zip file, unpack it, and set the full path to pandoc in ${settings}.`
+			: `Couldn't find pandoc at "${executable}". Check the path in ${settings}, or set it back to "pandoc".`,
+	);
 
 /**
  * An installed pandoc, run in `cwd`, the vault. `settings` says where pandoc's
@@ -125,9 +120,6 @@ const missingPandoc = (executable: string, settings: string) =>
 export function installedPandoc(executable: string, cwd: string, settings = SETTINGS): Pandoc {
 	const missing = () => missingPandoc(executable, settings);
 	return {
-		builtIn: false,
-		see: (host) => host,
-		delimiter,
 		dumpArgs: (args) =>
 			new Promise((resolve, reject) => {
 				execFile(executable, ['--dump-args', ...args], { cwd }, (error: (Error & { code?: unknown }) | null, stdout: string, stderr: string) => {
@@ -154,71 +146,22 @@ export function installedPandoc(executable: string, cwd: string, settings = SETT
 	};
 }
 
-/**
- * The built-in pandoc, `module` from `loadBuiltIn`, with `vault` as its `/`.
- * It runs in the plugin, through WASI, and sees only the vault and the
- * folders `see` gives it (`Mounts`), never the rest of the disk. It runs no
- * other program, so a PDF engine or your own `--filter` stops it with
- * pandoc's own message.
- */
-export function builtInPandoc(module: WebAssembly.Module, vault: string): Pandoc {
-	const mounts = new Mounts(vault, path);
-	const once = (args: string[], input: string | null) => runWasi(module, mounts.preopens(), args, input);
-	return {
-		builtIn: true,
-		see: (host) => mounts.see(host),
-		// The built-in pandoc's paths are a Unix one's, on every platform.
-		delimiter: ':',
-		dumpArgs: async (args) => {
-			const { code, stdout, stderr } = await once(['--dump-args', ...args], null);
-			if (code !== 0) throw new ExportError(`Pandoc can't use your Pandoc arguments. It said: ${stderr.trim()}`);
-			return stdout;
-		},
-		run: async (args, input) => {
-			const { code, stderr } = await once(args, input);
-			if (code !== 0) throw new ExportError(pandocFailure(stderr) || stopped(code));
-			return stderr.trim();
-		},
-	};
-}
+/** The installed pandocs that were old enough to say so this session, so it's said once. */
+const noticed = new Set<string>();
 
 /**
- * One run of `pandoc.wasm`. WASI takes stdin, stdout and stderr as files, so
- * they go through a folder of their own, removed afterwards. The note is an
- * input file there, `/.pandoc-io/note`, rather than stdin: pandoc closes
- * stdin once it has read it, and the descriptor, closed under us, could be
- * another file's by the time we close it. Given a file, pandoc leaves all
- * three open for us to close. `input` null reads no note, for `--dump-args`.
+ * The pandoc the **Pandoc** setting names, asked its version first
+ * (`pandocAge`). One too old to read a note is refused with `tooOldPandoc`.
+ * One that runs but loses some citations runs, and comes with `oldPandoc` as
+ * its `notice` the first time this session. `settings` says where pandoc's
+ * path is set, for the messages.
  */
-export async function runWasi(module: WebAssembly.Module, preopens: Record<string, string>, args: string[], input: string | null): Promise<{ code: number; stdout: string; stderr: string }> {
-	const dir = await mkdtemp(join(tmpdir(), 'obsidian-citation-core-'));
-	const files = { note: join(dir, 'note'), stdin: join(dir, 'stdin'), stdout: join(dir, 'stdout'), stderr: join(dir, 'stderr') };
-	try {
-		await writeFile(files.stdin, '');
-		if (input !== null) await writeFile(files.note, input);
-		const fds = { stdin: openSync(files.stdin, 'r'), stdout: openSync(files.stdout, 'w'), stderr: openSync(files.stderr, 'w') };
-		let code: number;
-		try {
-			const wasi = new WASI({
-				version: 'preview1',
-				args: ['pandoc', ...args, ...(input === null ? [] : ['/.pandoc-io/note'])],
-				env: {},
-				preopens: { ...preopens, '/.pandoc-io': dir },
-				...fds,
-				returnOnExit: true,
-			});
-			// Instantiated asynchronously: Obsidian's Chromium refuses to do it
-			// synchronously on the main thread for a module over 8 MB, which
-			// pandoc's is. Node allows it, so the tests can't tell.
-			const instance = await WebAssembly.instantiate(module, wasi.getImportObject() as WebAssembly.Imports);
-			code = wasi.start(instance);
-		} finally {
-			closeSync(fds.stdin);
-			closeSync(fds.stdout);
-			closeSync(fds.stderr);
-		}
-		return { code, stdout: await readFile(files.stdout, 'utf8'), stderr: await readFile(files.stderr, 'utf8') };
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
+export async function pandocFor(setting: string, vault: string, settings = SETTINGS): Promise<Pandoc> {
+	const executable = pandocExecutable(setting);
+	const pandoc = installedPandoc(executable, vault, settings);
+	const age = pandocAge(await installedVersion(executable, vault, settings));
+	if (age.kind === 'too old') throw new ExportError(tooOldPandoc(age.version, settings));
+	if (age.kind === 'fine' || noticed.has(executable)) return pandoc;
+	noticed.add(executable);
+	return { ...pandoc, notice: oldPandoc(age.version) };
 }
