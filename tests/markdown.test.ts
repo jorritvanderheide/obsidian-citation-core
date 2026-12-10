@@ -143,6 +143,10 @@ describe('splitFrontmatter', () => {
 		expect(splitFrontmatter('---\ntitle: A\n---\n# A\n')).toEqual({ yaml: 'title: A\n', body: '# A\n' });
 	});
 
+	it('finds the block after a byte order mark, which some Windows editors write', () => {
+		expect(splitFrontmatter('\uFEFF---\nreviewer: Ann\n---\nText\n')).toEqual({ yaml: 'reviewer: Ann\n', body: 'Text\n' });
+	});
+
 	it('reads an empty block', () => {
 		expect(splitFrontmatter('---\n---\nbody')).toEqual({ yaml: '', body: 'body' });
 	});

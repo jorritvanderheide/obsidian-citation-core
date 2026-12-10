@@ -352,7 +352,10 @@ function outsideCode(text: string, change: (prose: string) => string, inline = t
 }
 
 /** The frontmatter block, unparsed, and the note after it. */
-export function splitFrontmatter(text: string): { yaml: string | null; body: string } {
+export function splitFrontmatter(note: string): { yaml: string | null; body: string } {
+	// Without the byte order mark some Windows editors start a file with,
+	// which would hide the properties, and send them out as text.
+	const text = note.replace(/^\uFEFF/, '');
 	const match = /^---\r?\n([\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/.exec(text);
 	if (!match) return { yaml: null, body: text };
 	return { yaml: match[1] ?? '', body: text.slice(match[0].length) };

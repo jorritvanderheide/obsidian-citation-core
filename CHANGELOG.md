@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A note that starts with a byte order mark, an invisible character some
+  Windows editors write first, keeps its properties out of an export
+  (`splitFrontmatter`). Embedded, its properties went out as text.
 - A block embed of a paragraph right under a code block, `![[note#^id]]`,
   takes the paragraph only. It took the code block's second half too, and
   the rest of the note then read as code: its tags, images and paper links
