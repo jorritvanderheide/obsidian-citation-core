@@ -174,7 +174,7 @@ export function toggleAuthor(link: LinkSpan): string {
 export interface CiteQuery {
 	/** Where in the line the search starts: its `@`, or the `-` before it. */
 	from: number;
-	/** What was typed after the `@`, up to a `#`. */
+	/** What was typed after the `@`, up to a `#`; empty right after the `@`. */
 	query: string;
 	/** What was typed after the `#`, for a page, or empty. */
 	page: string;
@@ -187,11 +187,13 @@ export interface CiteQuery {
  * `@` before the cursor isn't one.
  *
  * The `@`, or `-@` for a citation without the author, starts a word, at the
- * start of the line or after a space, and at least one character follows it.
- * So an email address, a handle in a URL, pandoc's own `[@key]`, and `(@key`,
- * which would export in double parentheses as a link, are left alone, and a
- * lone `@` opens nothing that Enter could pick. A `#` after the search starts
- * a page, `@marsh#12`, the way Obsidian's `[[marsh2024#p. 12]]` reads. The search stops at a space.
+ * start of the line or after a space. So an email address, a handle in a URL,
+ * pandoc's own `[@key]`, and `(@key`, which would export in double
+ * parentheses as a link, are left alone. A lone `@` is a search for anything,
+ * with an empty `query`, so the list opens as the `@` is typed. A `#` after
+ * the search starts a page, `@marsh#12`, the way Obsidian's
+ * `[[marsh2024#p. 12]]` reads, once there is a search. The search stops at a
+ * space.
  * Inside a wikilink, a backtick span or a fenced block it isn't a citation,
  * and neither is it after a backtick on the line that nothing closes yet,
  * which is a span still being typed. `textBefore` is the note up to the
@@ -199,9 +201,9 @@ export interface CiteQuery {
  * note is read on every key.
  */
 export function citeQuery(lineBefore: string, textBefore: () => string): CiteQuery | null {
-	const match = /(?:^|\s)(-?)@([^\s@[\]()#]+)(#[^\s@[\]()#]*)?$/.exec(lineBefore);
+	const match = /(?:^|\s)(-?)@(?:([^\s@[\]()#]+)(#[^\s@[\]()#]*)?)?$/.exec(lineBefore);
 	if (!match) return null;
-	const query = match[2]!;
+	const query = match[2] ?? '';
 	const page = match[3] ?? '';
 	const at = lineBefore.length - page.length - query.length - 1 - match[1]!.length;
 	const line = lineBefore.slice(0, at);

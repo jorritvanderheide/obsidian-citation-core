@@ -188,8 +188,13 @@ describe('citeQuery', () => {
 		expect(found('As @marsh#12 ')).toBeNull();
 	});
 
-	it('waits for a character after the @', () => {
-		expect(query('As @')).toBeNull();
+	it('opens on the @ itself, a search for anything', () => {
+		expect(found('As @')).toEqual({ from: 3, query: '', page: '', author: true });
+		expect(found('Marsh -@')).toEqual({ from: 6, query: '', page: '', author: false });
+		expect(found('@')).toEqual({ from: 0, query: '', page: '', author: true });
+		expect(query('mail me@')).toBeNull();
+		expect(query('As [@')).toBeNull();
+		expect(query('As @ ')).toBeNull();
 	});
 
 	it('stops at a space', () => {

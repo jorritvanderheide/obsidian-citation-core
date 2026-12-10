@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A lone `@` or `-@` is a citation search, with an empty `query`
+  (`citeQuery`), so a plugin's list can open as the `@` is typed. It
+  waited for a character after it.
 - A link or image in an embedded note leads where it leads from that note.
   With Obsidian's links written as relative paths, a paper linked in an
   embedded chapter, `[[../../Literature/Marsh (2024)]]`, resolved from the
