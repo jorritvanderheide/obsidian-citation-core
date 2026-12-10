@@ -459,7 +459,14 @@ const isTag = (body: string) => !/^\p{N}+$/u.test(body);
  */
 export function stripTags(text: string): string {
 	const lines = outsideCode(text, (prose) => prose.replace(TAG_LINE, (line: string) => ([...line.matchAll(/#([^\s#]+)/g)].every((tag) => isTag(tag[1] ?? '')) ? '' : line)), false);
-	return outsideCode(lines, (prose) => prose.replace(TAG, (tag: string, before: string, body: string) => (isTag(body) ? before + body : tag)));
+	// Not inside a link: `[[marsh2024 #p. 12]]` is a link to a page, and with
+	// its # gone it would cite nothing.
+	return outsideCode(lines, (prose) =>
+		prose
+			.split(/(\[\[(?:[^\]]|\](?!\]))*\]\])/)
+			.map((part, i) => (i % 2 === 1 ? part : part.replace(TAG, (tag: string, before: string, body: string) => (isTag(body) ? before + body : tag))))
+			.join(''),
+	);
 }
 
 const BLOCK_ID = /(?:^|[ \t]+)\^[A-Za-z0-9-]+[ \t]*(?=\r?$)/gm;

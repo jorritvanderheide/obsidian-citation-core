@@ -6,6 +6,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A word with `#` inside a link stays as written: `[[marsh2024 #p. 12]]`
+  lost its `#` to the tags being taken out, and cited nothing.
 - An embedded note can go in with the note. When a plugin gives the vault a
   `read`, `prepare` puts `![[note]]`, `![[note#Heading]]` and
   `![[note#^block]]` in as the text Obsidian shows there (`embedNotes`),

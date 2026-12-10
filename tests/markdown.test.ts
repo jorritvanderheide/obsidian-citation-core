@@ -218,6 +218,11 @@ describe('dropPluginBlocks', () => {
 });
 
 describe('stripTags', () => {
+	it('leaves a word with # inside a link, which is a heading or a page', () => {
+		expect(stripTags("See [[feal's #p. 12]] and [[x|a #b]] and #tag.\n")).toBe("See [[feal's #p. 12]] and [[x|a #b]] and tag.\n");
+	});
+
+
 	it('drops a line of tags, line and all', () => {
 		expect(stripTags('Text.\n#todo #draft\r\n  #réflexion/deux  \nMore.\n#end')).toBe('Text.\nMore.\n');
 	});
