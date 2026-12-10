@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBibFile, missingNoteFile, noteStylePath, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, inFolder, insideVault, withExtension, within } from '../src/core/paths';
+import { isBibFile, missingNoteFile, noteStylePath, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, insideVault, withExtension, within } from '../src/core/paths';
 
 describe('expandHome', () => {
 	it('reads ~ as the home folder, and nothing else', () => {
@@ -103,14 +103,6 @@ describe('withExtension', () => {
 	it('leaves a name that ends in it, in any case', () => {
 		expect(withExtension('/out/Chapter.docx', 'docx')).toBe('/out/Chapter.docx');
 		expect(withExtension('/out/Chapter.PDF', 'pdf')).toBe('/out/Chapter.PDF');
-	});
-});
-
-describe('inFolder', () => {
-	it('matches the folder, not a prefix of its name', () => {
-		expect(inFolder('Literature/a.md', 'Literature')).toBe(true);
-		expect(inFolder('Literature/a.md', 'Literature/')).toBe(true);
-		expect(inFolder('Literature notes/a.md', 'Literature')).toBe(false);
 	});
 });
 

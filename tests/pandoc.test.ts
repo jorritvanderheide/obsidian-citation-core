@@ -11,7 +11,7 @@ import { checkArgs, inputFiles, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readRef
 import { footnotes, wikilinked } from '../src/core/markdown';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
-import { installedPandoc, installedVersion } from '../src/pandoc';
+import { installedPandoc, installedVersion, runCheck, withFiles } from '../src/pandoc';
 import { slidesOf } from '../src/core/slides';
 
 function installed(program = 'pandoc'): boolean {
@@ -902,5 +902,27 @@ describe('a pandoc that does not run', () => {
 		await expect(installedVersion(dir, dir, 'Settings → X')).rejects.toThrow('it should be the pandoc program, not the folder it\'s in');
 		await expect(installedPandoc(dir, dir, 'Settings → X').run(['--version'], '')).rejects.toThrow('it should be the pandoc program, not the folder it\'s in');
 		await expect(installedPandoc(dir, dir, 'Settings → X').dumpArgs(['--toc'])).rejects.toThrow('it should be the pandoc program, not the folder it\'s in');
+	});
+});
+
+// The check as a plugin runs it: pandoc's files written by `withFiles`, the
+// filters bundled into it, and the report read back by `runCheck`.
+describe.skipIf(!installed())('the check, as a plugin runs it', () => {
+	const pandoc = installedPandoc('pandoc', dir);
+	const vault: Vault = {
+		resolve: (linkpath) => (linkpath === 'Marsh note' ? { path: 'Marsh note.md', file: '/v/Marsh note.md', frontmatter: { citekey: 'marsh2024' } } : null),
+		parseYaml: () => ({}),
+	};
+
+	it('writes the files, runs the check and reads the report', async () => {
+		const prepared = prepare('[[a]], [[Marsh note]] and [[new2025]].\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const report = await withFiles(prepared, (files) => runCheck(pandoc, checkArgs({ ...files, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], output: files.checked }), prepared.markdown, files.lost));
+		expect(report.keys).toContain('a');
+		expect(lostCitations(report, prepared.linked)).toEqual({ papers: ['marsh2024'], unresolved: ['new2025'] });
+	});
+
+	it('calls a check that wrote no report a bug', async () => {
+		const prepared = prepare('[[a]].\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		await expect(withFiles(prepared, (files) => runCheck(pandoc, ['--to=json', `--output=${files.checked}`], prepared.markdown, files.lost))).rejects.toThrow('This is a bug.');
 	});
 });

@@ -415,32 +415,6 @@ function gives(arg: string, option: string): boolean {
 	return false;
 }
 
-/**
- * The bibliographies your own arguments give pandoc, with `--bibliography`, or
- * as metadata with `-M bibliography=…`, written however pandoc takes them, so
- * the check can read their keys too. Pandoc reads the metadata ones only when
- * no `--bibliography` is given, in `args` or by the plugin itself (`given`).
- */
-export function bibliographiesIn(args: string[], given = false): string[] {
-	const options: string[] = [];
-	const metadata: string[] = [];
-	args.forEach((arg, at) => {
-		if (gives(arg, '--bibliography')) {
-			const value = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : args[at + 1];
-			if (value) options.push(value);
-			return;
-		}
-		if (!gives(arg, '--metadata') && !gives(arg, '-M')) return;
-		// The value is attached, `-Mkey=…`, `-sMkey=…` or `--metadata=key=…`, or
-		// the next argument. `gives` found the M before any letter taking a value.
-		const attached = arg.startsWith('--') ? (arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : '') : arg.slice(arg.indexOf('M') + 1);
-		const value = attached || args[at + 1] || '';
-		const bibliography = /^bibliography[=:](.+)$/.exec(value)?.[1];
-		if (bibliography) metadata.push(bibliography);
-	});
-	return options.length > 0 || given ? options : metadata;
-}
-
 /** The first argument Due Credit will not pass on, and why, or null. */
 export function refused(args: string[]): { arg: string; why: string } | null {
 	for (const arg of args) {

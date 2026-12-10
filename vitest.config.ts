@@ -1,5 +1,6 @@
 // The filters and the font, imported as the plugins' esbuild imports them:
-// `.lua` as text and `.ttf` as bytes, for the tests that run `src/pandoc.ts`.
+// `.lua` as text and `.ttf` as bytes, for the tests that run `src/pandoc.ts`
+// (`withFiles` writes them out).
 import { readFileSync } from 'fs';
 import { defineConfig } from 'vitest/config';
 

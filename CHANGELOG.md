@@ -6,6 +6,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `bibliographiesIn` and `inFolder` are gone: nothing used them once the
+  check became pandoc's and the papers folder went.
 - A check report that isn't the filter's, or none at all, is called a bug
   with a request for an issue (`readLostReport`, `runCheck`). Before, one
   that didn't parse read as "nothing lost", and the export went ahead.

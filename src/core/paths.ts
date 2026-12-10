@@ -106,7 +106,3 @@ export function withExtension(path: string, extension: string): string {
 	return extname(path).toLowerCase() === `.${extension}` ? path : `${path}.${extension}`;
 }
 
-/** Whether a vault path is inside a vault folder. */
-export function inFolder(path: string, folder: string): boolean {
-	return path.startsWith(`${folder.replace(/\/+$/, '')}/`);
-}
