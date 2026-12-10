@@ -52,13 +52,15 @@ export function typedLocator(typed: string): string {
 }
 
 /**
- * A citation of one work, by its note's name or its key, with the page someone
- * typed, if any, and with a `-` against the name when the author is left out.
+ * A citation of one work, by its note or its key, with the page someone typed,
+ * if any, and with a `-` against the name when the author is left out. The
+ * label names the note without its folder, `[[Literature/a|-a]]`, since the
+ * filter finds the name in it only as a word of its own.
  */
 export function citationLink(target: string, typed = '', author = true): string {
-	const name = author ? target : `-${target}`;
+	const name = target.slice(target.lastIndexOf('/') + 1).replace(/\.md$/i, '');
 	const page = typed.trim() === '' ? '' : `, ${typedLocator(typed)}`;
-	return name === target && page === '' ? `[[${target}]]` : `[[${target}|${name}${page}]]`;
+	return author && page === '' ? `[[${target}]]` : `[[${target}|${author ? '' : '-'}${name}${page}]]`;
 }
 
 /** A wikilink in a line of text, and where it sits. */

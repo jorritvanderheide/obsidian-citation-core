@@ -7,6 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { TESTED_PANDOC } from '../src/core/installed';
 import { bibEntries } from '../src/core/bibliography';
 import { lostCitations, nearKey, readLostReport } from '../src/core/citations';
+import { citationLink } from '../src/core/writing';
 import { checkArgs, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, slideArgs } from '../src/core/document';
 import { footnotes, wikilinked } from '../src/core/markdown';
 import { prepare, type Vault } from '../src/core/prepare';
@@ -228,6 +229,11 @@ describe.skipIf(!installed())('a link to a paper note under another name', () =>
 		expect(filtered('[[oldkey|-oldkey, p. 4]]', bib, keys)).toEqual({ key: 'b', prefix: '', suffix: ', p. 4', mode: 'SuppressAuthor' });
 		expect(filtered('[[@oldkey|@oldkey]]', bib, keys)?.key).toBe('b');
 		expect(filtered('[[Literature/oldkey.md]]', bib, keys)?.key).toBe('b');
+	});
+
+	it('reads what Insert citation writes for a note in a folder', () => {
+		expect(filtered(citationLink('Literature/oldkey', '', false), bib, { 'Literature/oldkey': 'b' })).toEqual({ key: 'b', prefix: '', suffix: '', mode: 'SuppressAuthor' });
+		expect(filtered(citationLink('Literature/Marsh (2024) The Quiet Archive', '4', false), bib, { 'Literature/Marsh (2024) The Quiet Archive': 'a' })).toEqual({ key: 'a', prefix: '', suffix: ', p. 4', mode: 'SuppressAuthor' });
 	});
 
 	it('reads the pipe a table cell escaped', () => {

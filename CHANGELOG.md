@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `citationLink` names the note without its folder in the label,
+  `[[Literature/a|-a]]`: the filter finds the name there only as a word of its
+  own, so `-Literature/a` cited with the author after all.
 - An old pandoc, 3.1.1 to 3.6.3, comes with its warning (`notice`) from every
   `pandocFor`, where it came once a session: a settings tab asking first used
   it up, and the export said nothing.

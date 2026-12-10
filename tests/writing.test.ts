@@ -44,6 +44,12 @@ describe('citationLink', () => {
 		expect(citationLink('Okafor on authenticity', 'ch. 3')).toBe('[[Okafor on authenticity|Okafor on authenticity, ch. 3]]');
 	});
 
+	it('names the note in the label without its folder, as the filter reads it', () => {
+		expect(citationLink('Literature/okafor2025', '', false)).toBe('[[Literature/okafor2025|-okafor2025]]');
+		expect(citationLink('Literature/okafor2025', '4')).toBe('[[Literature/okafor2025|okafor2025, p. 4]]');
+		expect(citationLink('Literature/okafor2025')).toBe('[[Literature/okafor2025]]');
+	});
+
 	it('leaves the author out with a - against the name', () => {
 		expect(citationLink('okafor2025', '', false)).toBe('[[okafor2025|-okafor2025]]');
 		expect(citationLink('okafor2025', '4', false)).toBe('[[okafor2025|-okafor2025, p. 4]]');
