@@ -114,19 +114,39 @@ local function read_bib(path)
   for key in text:gmatch('\n[ \t]*@%w+%s*[{(]%s*([^,%s]+)%s*,') do keys[key] = true end
 end
 
---- The bibliographies pandoc was given, however they were given.
+--- The keys of the bibliographies pandoc was given, however they were given.
 ---
---- `--bibliography=x` sets this metadata field, and so does a `bibliography:`
---- line in the document's own front matter. Either can be one path or a list,
---- so both shapes are unwrapped here rather than at the call site.
+--- A plugin reads them and passes them as `bibliography-keys`, so nothing here
+--- opens a file: Lua opens one by its bytes, which on Windows can miss a file
+--- under a user folder like Jörg's. Without them, as in a run by hand, the
+--- files are read here. `--bibliography=x` sets the `bibliography` field,
+--- and so does a `bibliography:` line in the document's own front matter.
+--- Either can be one path or a list, so both shapes are unwrapped here rather
+--- than at the call site.
 ---
---- The plugin's key map and its request for a report go again once read:
---- nothing of them belongs in the document. The key map is JSON written as
---- hexadecimal, since metadata is read as Markdown, which would make `a--b` a
---- dash and `*a*` emphasis, and a run of hexadecimal digits is one word.
+--- The plugin's keys, its key map and its request for a report go again once
+--- read: nothing of them belongs in the document. Its keys and key map are
+--- JSON written as hexadecimal, since metadata is read as Markdown, which
+--- would make `a--b` a dash and `*a*` emphasis, and a run of hexadecimal
+--- digits is one word.
 local function load(meta)
+  local function decoded(field)
+    if not meta[field] then return nil end
+    local hex = pandoc.utils.stringify(meta[field])
+    local text = hex:gsub('%x%x', function(pair) return string.char(tonumber(pair, 16)) end)
+    local ok, value = pcall(pandoc.json.decode, text, false)
+    return ok and type(value) == 'table' and value or nil
+  end
+
+  -- The keys the plugin read from the bibliographies, so no file is opened
+  -- here; without them, as in a run by hand, the files themselves.
+  local given = decoded('bibliography-keys')
   local bibliography = meta.bibliography
-  if bibliography then
+  if given then
+    for _, key in ipairs(given) do
+      if type(key) == 'string' then keys[key] = true end
+    end
+  elseif bibliography then
     -- In pandoc 3 a list of them is a List, not the MetaList of pandoc 2.
     if bibliography.t == 'MetaList' or pandoc.utils.type(bibliography) == 'List' then
       for _, entry in ipairs(bibliography) do read_bib(pandoc.utils.stringify(entry)) end
@@ -135,18 +155,12 @@ local function load(meta)
     end
   end
 
-  if meta['citation-keys'] then
-    local hex = pandoc.utils.stringify(meta['citation-keys'])
-    local text = hex:gsub('%x%x', function(pair) return string.char(tonumber(pair, 16)) end)
-    local ok, map = pcall(pandoc.json.decode, text, false)
-    if ok and type(map) == 'table' then
-      for linkpath, key in pairs(map) do
-        if type(linkpath) == 'string' and type(key) == 'string' then paper_keys[trim(linkpath)] = key end
-      end
-    end
+  for linkpath, key in pairs(decoded('citation-keys') or {}) do
+    if type(linkpath) == 'string' and type(key) == 'string' then paper_keys[trim(linkpath)] = key end
   end
   report_wanted = meta['citation-report'] ~= nil
   meta['citation-keys'] = nil
+  meta['bibliography-keys'] = nil
   meta['citation-report'] = nil
   return meta
 end

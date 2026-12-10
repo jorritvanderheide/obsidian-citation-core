@@ -46,14 +46,15 @@ const stopped = (code: number | null) =>
  * Pandoc takes all of them as paths. A plugin ships as one `main.js`, so the
  * filters and the template are bundled into it as text, and the font as bytes,
  * and written out for each export. The metadata is JSON, which pandoc reads as
- * the YAML it is, with the linked notes' citation keys in it for the filter
+ * the YAML it is, with the linked notes' citation keys in it for the filter,
+ * and the bibliographies' keys when the plugin read them
  * (`withCitationKeys`). A post's references come back in a file of their own,
  * which `references` names and pandoc writes (`post-references.lua`). A note's
  * slides come back the same way, in the file `slideshow` names, and the
  * check's JSON in `checked` (`checkArgs`).
  */
 export async function withFiles<T>(
-	prepared: { metadata: Record<string, unknown>; citationKeys: Record<string, string> },
+	prepared: { metadata: Record<string, unknown>; citationKeys: Record<string, string>; bibliographyKeys?: string[] },
 	use: (files: {
 		obsidian: string;
 		filter: string;
@@ -94,7 +95,7 @@ export async function withFiles<T>(
 		await writeFile(join(files.fonts, 'OpenSans-Italic.ttf'), italic);
 		await writeFile(join(files.fonts, 'OpenSans-Bold.ttf'), bold);
 		await writeFile(join(files.fonts, 'OpenSans-BoldItalic.ttf'), boldItalic);
-		await writeFile(files.metadata, JSON.stringify(withCitationKeys(prepared.metadata, prepared.citationKeys)));
+		await writeFile(files.metadata, JSON.stringify(withCitationKeys(prepared.metadata, prepared.citationKeys, prepared.bibliographyKeys)));
 		return await use(files);
 	} finally {
 		await rm(dir, { recursive: true, force: true });

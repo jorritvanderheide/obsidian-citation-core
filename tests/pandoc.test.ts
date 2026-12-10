@@ -192,6 +192,19 @@ describe.skipIf(!installed())('a bare @word', () => {
 });
 
 describe.skipIf(!installed())('what the filter reads', () => {
+	it('takes the keys a plugin read, and then opens no bibliography itself', () => {
+		const given = (markdown: string, keys: string[], bibliography = bib) => {
+			const meta = withCitationKeys({}, {}, keys)['bibliography-keys'] as string;
+			const args = ['--from=markdown+wikilinks_title_after_pipe', `--lua-filter=${filter}`, `--bibliography=${bibliography}`, `--metadata=bibliography-keys=${meta}`, '--to=plain'];
+			return execFileSync('pandoc', args, { input: markdown, stdio: ['pipe', 'pipe', 'pipe'] }).toString().trim();
+		};
+		// b is in the file and not in the keys given, so it goes back to its words.
+		expect(given('[[a]] and [[b]]', ['a'])).toBe('@a and b');
+		// A file Lua couldn't open, as on Windows under a user folder like Jörg's.
+		expect(given('[[a]]', ['a'], join(dir, 'Jörg', 'nowhere.bib'))).toBe('@a');
+		expect(withCitationKeys({ title: 'T' }, {})).toEqual({ title: 'T' });
+	});
+
 	// An entry can have its key on the line after the brace, and pandoc can be
 	// given a list of bibliographies: in pandoc 3 that list is no MetaList.
 	it('reads an entry split over lines, and every bibliography given', () => {

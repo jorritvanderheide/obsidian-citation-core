@@ -162,15 +162,25 @@ export function readingArgs(run: Reading): string[] {
 }
 
 /**
- * The document's metadata with each linked note's citation key, from
- * `prepare`, for the filter: JSON written as hexadecimal, since pandoc reads
- * metadata as Markdown, and a run of hexadecimal digits is one word it leaves
- * alone. The filter takes it out again, so it never reaches a file.
+ * The document's metadata with what the filter needs to know, as JSON written
+ * as hexadecimal, since pandoc reads metadata as Markdown, and a run of
+ * hexadecimal digits is one word it leaves alone. The filter takes both out
+ * again, so they never reach a file.
+ *
+ * - `citationKeys`: each linked note's citation key, from `prepare`.
+ * - `bibliographyKeys`: every key in the bibliographies pandoc is given, read
+ *   by the plugin with `bibEntries`. Given, the filter opens no file. Lua
+ *   opens a file by its bytes, which on Windows can miss one under a user
+ *   folder like Jörg's, and it doesn't read `~`. Left out, as for a run of
+ *   the filter by hand, it reads the bibliographies itself.
  */
-export function withCitationKeys(metadata: Record<string, unknown>, citationKeys: Record<string, string>): Record<string, unknown> {
-	if (Object.keys(citationKeys).length === 0) return metadata;
-	const hex = Array.from(new TextEncoder().encode(JSON.stringify(citationKeys)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-	return { ...metadata, 'citation-keys': hex };
+export function withCitationKeys(metadata: Record<string, unknown>, citationKeys: Record<string, string>, bibliographyKeys?: string[]): Record<string, unknown> {
+	const hex = (value: unknown) => Array.from(new TextEncoder().encode(JSON.stringify(value)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+	return {
+		...metadata,
+		...(Object.keys(citationKeys).length > 0 ? { 'citation-keys': hex(citationKeys) } : {}),
+		...(bibliographyKeys ? { 'bibliography-keys': hex(bibliographyKeys) } : {}),
+	};
 }
 
 /**

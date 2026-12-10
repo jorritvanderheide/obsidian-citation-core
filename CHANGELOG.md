@@ -6,6 +6,13 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- The filter takes the keys of the bibliographies from the plugin, as the
+  third argument of `withCitationKeys` (`bibliography-keys`), or as
+  `bibliographyKeys` given to `withFiles`, and then opens no file. Lua
+  opens a file by its bytes, so on Windows a bibliography under a user folder
+  like Jörg's could go unread, and every citation went out as words. A `~` in `-M bibliography=~/lab.bib` did the same, since
+  Lua doesn't read `~`. Without the keys, as in a run by hand, the filter
+  reads the files as before.
 - An image by reference of a file that isn't an image, `![x][r]` with
   `[r]: Notes.md`, is left out (`obsidian.lua`). Pandoc packed the whole
   note into a Word export, properties and comments too, as it did for

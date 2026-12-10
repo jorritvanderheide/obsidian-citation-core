@@ -133,9 +133,12 @@ the filter, without citeproc (`checkArgs`, `runCheck`). The filter puts a
 report in the metadata of pandoc's JSON output (`citation-report`,
 `reportIn`): every wikilink it turned into words, by its linkpath and the key
 it read it as, and every key in the bibliographies. The vault's side, each
-linked note's citation key, goes in the metadata file (`withCitationKeys`).
-Neither is a file the filter opens: Lua opens files by bytes, which can miss a
-temporary folder under a user name like Jörg on Windows.
+linked note's citation key, goes in the metadata file (`withCitationKeys`),
+and so does every key in the bibliographies, which the plugin reads with
+`bibEntries`. None of it is a file the filter opens: Lua opens files by
+bytes, which can miss a file under a user folder like Jörg's on Windows. The
+filter reads a bibliography itself only when it isn't given the keys, as in a
+run by hand.
 `lostCitations` sorts the links by `linkOf`, asked of every link the filter
 reports, so one the scan before pandoc read otherwise is still listed:
 
