@@ -21,13 +21,6 @@ Each version is a tag, and a plugin pins only a tagged commit.
 - A pandoc-crossref label, like `@fig:sales`, stays a citation in the filter,
   so a `--filter pandoc-crossref` after it can number it. Before, it went
   back to its words, as a handle does.
-- Several bibliographies, and CSL JSON as well as `.bib`. A run takes
-  `bibliographies`, a list, where it took `bibliography`, one path or null,
-  so a plugin moving to this version renames the field. `bibliographyPaths`
-  reads one path on each line of a setting. The filter reads keys from a CSL
-  JSON `.json`, each item's string `id`, and so do `cslKeys` and
-  `referenceKeys`, held to it by tests. `cslEntries`, `referenceEntries`
-  and `worksIn` give a picker the works in every file, each key once.
 - `installedStyles` lists the styles in Zotero's styles folder by title,
   with the name the citation style setting takes, and `styleTitle` reads a
   style's title.

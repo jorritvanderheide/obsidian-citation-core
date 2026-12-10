@@ -158,7 +158,7 @@ export class Mounts {
 }
 
 /** The fields of a `Run` or `PostRun` that are paths on disk. */
-const PATH_FIELDS = ['obsidian', 'filter', 'afterCiteproc', 'postReferences', 'slides', 'template', 'fonts', 'metadata', 'references', 'bibliographies', 'csl', 'referenceDoc', 'output'] as const;
+const PATH_FIELDS = ['obsidian', 'filter', 'afterCiteproc', 'postReferences', 'slides', 'template', 'fonts', 'metadata', 'references', 'bibliography', 'csl', 'referenceDoc', 'output'] as const;
 
 /**
  * `run` with every path in it as pandoc sees it, through `see`. Its
@@ -170,7 +170,6 @@ export function seen<T extends object>(run: T, see: (host: string) => string): T
 	for (const field of PATH_FIELDS) {
 		const value = out[field];
 		if (typeof value === 'string') out[field] = see(value);
-		else if (Array.isArray(value)) out[field] = value.map((path: unknown) => (typeof path === 'string' ? see(path) : path));
 	}
 	return out as T;
 }

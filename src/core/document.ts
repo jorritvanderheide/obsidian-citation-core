@@ -152,8 +152,8 @@ export interface Run {
 	fonts: string;
 	/** The document's metadata, as JSON on disk. */
 	metadata: string;
-	/** The bibliographies, on disk, or none to export without citations. */
-	bibliographies: readonly string[];
+	/** The bibliography, on disk, or null to export without citations. */
+	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
 	csl: string | null;
 	/** Where pandoc looks for images: folders as `Pandoc.see` gives them, joined with `Pandoc.delimiter`. */
@@ -189,7 +189,7 @@ export interface Run {
  * pandoc took them for LaTeX commands and dropped them. A LaTeX command goes
  * in as a raw inline, `` `\newpage`{=latex} ``.
  */
-function reading(run: Pick<Run, 'hardLineBreaks' | 'metadata' | 'obsidian' | 'filter' | 'bibliographies' | 'resourcePath'>): string[] {
+function reading(run: Pick<Run, 'hardLineBreaks' | 'metadata' | 'obsidian' | 'filter' | 'bibliography' | 'resourcePath'>): string[] {
 	const breaks = run.hardLineBreaks ? '+hard_line_breaks' : '';
 	const args = [
 		`--from=markdown+wikilinks_title_after_pipe+mark+lists_without_preceding_blankline${breaks}-yaml_metadata_block-simple_tables-multiline_tables-blank_before_blockquote-blank_before_header-implicit_figures-raw_tex`,
@@ -197,7 +197,7 @@ function reading(run: Pick<Run, 'hardLineBreaks' | 'metadata' | 'obsidian' | 'fi
 		`--lua-filter=${run.obsidian}`,
 		`--lua-filter=${run.filter}`,
 	];
-	for (const bibliography of run.bibliographies) args.push(`--bibliography=${bibliography}`);
+	if (run.bibliography) args.push(`--bibliography=${run.bibliography}`);
 	args.push(`--resource-path=${run.resourcePath}`);
 	return args;
 }
@@ -525,8 +525,8 @@ export interface PostRun {
 	afterCiteproc: string;
 	/** The post's metadata, from `postMetadata`, as JSON on disk. */
 	metadata: string;
-	/** The bibliographies, on disk, or none to post without citations. */
-	bibliographies: readonly string[];
+	/** The bibliography, on disk, or null to post without citations. */
+	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
 	csl: string | null;
 	/** Where pandoc looks for images: folders as `Pandoc.see` gives them, joined with `Pandoc.delimiter`. */
@@ -567,7 +567,7 @@ export function postArgs(post: Post, run: PostRun): string[] {
 	return args;
 }
 
-export type SlideRun = Pick<PostRun, 'obsidian' | 'filter' | 'afterCiteproc' | 'metadata' | 'bibliographies' | 'csl' | 'resourcePath' | 'hardLineBreaks' | 'output'> & {
+export type SlideRun = Pick<PostRun, 'obsidian' | 'filter' | 'afterCiteproc' | 'metadata' | 'bibliography' | 'csl' | 'resourcePath' | 'hardLineBreaks' | 'output'> & {
 	/** The filter that makes the slides, on disk. */
 	slides: string;
 };

@@ -195,10 +195,10 @@ describe('zipEntry', () => {
 describe('seen', () => {
 	it('has every path of a run as pandoc sees it, and leaves the rest', () => {
 		const mounts = new Mounts('/home/ann/Vault', posix);
-		const run = { obsidian: '/tmp/r/obsidian.lua', bibliographies: ['/home/ann/Zotero/library.bib'], csl: null, output: '/tmp/r/post.md', resourcePath: 'kept', hardLineBreaks: true };
+		const run = { obsidian: '/tmp/r/obsidian.lua', bibliography: '/home/ann/Zotero/library.bib', csl: null, output: '/tmp/r/post.md', resourcePath: 'kept', hardLineBreaks: true };
 		expect(seen(run, (host) => mounts.see(host))).toEqual({
 			obsidian: '/.pandoc-1/obsidian.lua',
-			bibliographies: ['/.pandoc-2/library.bib'],
+			bibliography: '/.pandoc-2/library.bib',
 			csl: null,
 			output: '/.pandoc-1/post.md',
 			resourcePath: 'kept',

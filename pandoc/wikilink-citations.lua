@@ -41,26 +41,11 @@
 local keys = {}
 
 --- Whether `keys` holds every key there is: not once a bibliography is something
---- other than a .bib or CSL JSON, or one that could not be read, since then an
---- unknown key may still be an entry.
+--- other than a .bib, or one that could not be read, since then an unknown key
+--- may still be an entry.
 local every_key = true
 
---- Every item's id in a CSL JSON file, as Zotero and Better BibTeX export it:
---- the objects in its top-level array, and only a string id, as `cslKeys` in
---- `core/citations.ts` reads it. A file that isn't one gives no keys.
-local function read_json(text, path)
-  local ok, items = pcall(pandoc.json.decode, text, false)
-  if not ok or type(items) ~= 'table' or (items[1] == nil and next(items) ~= nil) then
-    every_key = false
-    io.stderr:write("Couldn't read the bibliography at " .. path .. " as CSL JSON. Check that Zotero exported it as CSL JSON.\n")
-    return
-  end
-  for _, item in ipairs(items) do
-    if type(item) == 'table' and type(item.id) == 'string' then keys[item.id] = true end
-  end
-end
-
---- Every entry key in a .bib file, or in a CSL JSON one.
+--- Every entry key in a .bib file.
 ---
 --- Read rather than guessed, and this is the whole of the filter's judgement.
 --- Every wikilink in a vault is a link: to a paper, to a concept note, to
@@ -70,11 +55,7 @@ end
 --- it or print a bracketed question mark into the middle of a sentence.
 local function read_bib(path)
   local extension = path:lower():match('%.(%w+)$')
-  local json = extension == 'json'
-  if extension ~= 'bib' and extension ~= 'bibtex' and not json then
-    every_key = false
-    return
-  end
+  if extension ~= 'bib' and extension ~= 'bibtex' then every_key = false end
   local file = io.open(path, 'r')
   if not file then
     every_key = false
@@ -85,9 +66,7 @@ local function read_bib(path)
   -- brace, as pandoc reads it. A byte order mark is no part of the first line.
   local text = file:read('a')
   file:close()
-  text = text:gsub('^\239\187\191', '')
-  if json then return read_json(text, path) end
-  text = '\n' .. text
+  text = '\n' .. (text:gsub('^\239\187\191', ''))
   -- `@article{key,` and every other entry type. Anything inside a field cannot
   -- match, because the @ has to open a line, after spaces or tabs at most.
   for key in text:gmatch('\n[ \t]*@%w+%s*[{(]%s*([^,%s]+)%s*,') do keys[key] = true end

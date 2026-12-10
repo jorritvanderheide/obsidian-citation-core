@@ -20,19 +20,6 @@ export function settingPath(value: string, vault: string, home: string): string 
 }
 
 /**
- * The bibliographies a setting names, one on each line, each where
- * `settingPath` puts it. A blank line names none, so a setting with one path
- * reads as it always has.
- */
-export function bibliographyPaths(value: string, vault: string, home: string): string[] {
-	return value
-		.split(/\r?\n/)
-		.map((line) => line.trim())
-		.filter(Boolean)
-		.map((line) => settingPath(line, vault, home));
-}
-
-/**
  * Where a citation style is: a path as given, or a bare name looked up among
  * the styles Zotero has installed, so `apa` works as well as a full path. One
  * place to manage them: Zotero ships a set and installs more under Settings >

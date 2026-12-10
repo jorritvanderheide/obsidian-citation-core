@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibKeys, bibliographyKind, cslKeys, keyOf, nearKey, keyPropertyStatus, linkpathOf, missingKeys, papersFolderStatus, propertyKey, referenceKeys, renameInAlias } from '../src/core/citations';
+import { bibKeys, keyOf, nearKey, keyPropertyStatus, linkpathOf, missingKeys, papersFolderStatus, propertyKey, renameInAlias } from '../src/core/citations';
 
 describe('bibKeys', () => {
 	it('reads every entry type, and nothing inside a field', () => {
@@ -122,35 +122,6 @@ describe('bibKeys, line by line as the filter reads it', () => {
 
 	it('takes a byte order mark only at the start, a type of letters and digits, and only ASCII spaces', () => {
 		expect([...bibKeys('\uFEFF@article{a,\n\uFEFF@article{b,\n@my_type{c,\n@article{d\u00A0e,\n@article\u00A0{f,\n')]).toEqual(['a', 'd\u00A0e']);
-	});
-});
-
-describe('bibliographyKind', () => {
-	it('tells BibTeX from CSL JSON by the extension, whatever its case', () => {
-		expect(bibliographyKind('/z/library.bib')).toBe('bib');
-		expect(bibliographyKind('lib.BIBTEX')).toBe('bib');
-		expect(bibliographyKind('lib.json')).toBe('json');
-		expect(bibliographyKind('lib.yaml')).toBeNull();
-		expect(bibliographyKind('library')).toBeNull();
-	});
-});
-
-describe('cslKeys', () => {
-	it('reads each item’s id when it is a string, past a byte order mark', () => {
-		expect([...cslKeys('\uFEFF[{"id":"a"},{"id":2},"x",null,{"id":"b"}]')]).toEqual(['a', 'b']);
-	});
-
-	it('reads none from an object or broken JSON', () => {
-		expect(cslKeys('{"id":"a"}').size).toBe(0);
-		expect(cslKeys('[{"id":').size).toBe(0);
-	});
-});
-
-describe('referenceKeys', () => {
-	it('reads a file by its kind', () => {
-		expect([...referenceKeys('a.bib', '@book{a, title={A}}')]).toEqual(['a']);
-		expect([...referenceKeys('a.json', '[{"id":"b"}]')]).toEqual(['b']);
-		expect(referenceKeys('a.yaml', '- id: c').size).toBe(0);
 	});
 });
 

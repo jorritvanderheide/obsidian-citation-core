@@ -26,45 +26,6 @@ export function bibKeys(bib: string): Set<string> {
 }
 
 /**
- * What kind of bibliography a file is, by its extension, as the filter's
- * `read_bib` tells them apart: BibTeX, as `.bib` or `.bibtex`, or CSL JSON,
- * as Zotero and Better BibTeX export it. Null for any other kind, which pandoc
- * may read but the filter reads no keys from.
- */
-export function bibliographyKind(path: string): 'bib' | 'json' | null {
-	const extension = /\.([A-Za-z0-9]+)$/.exec(path)?.[1]?.toLowerCase();
-	return extension === 'bib' || extension === 'bibtex' ? 'bib' : extension === 'json' ? 'json' : null;
-}
-
-/**
- * The items of a CSL JSON file: the objects in its top-level array, as the
- * filter's `read_bib` reads them. None from a file that isn't one.
- */
-export function cslItems(json: string): Record<string, unknown>[] {
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(json.replace(/^\uFEFF/, ''));
-	} catch {
-		return [];
-	}
-	if (!Array.isArray(parsed)) return [];
-	return parsed.filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object' && !Array.isArray(item));
-}
-
-/** Every item's id in a CSL JSON file, when it's a string, as the filter reads it. */
-export function cslKeys(json: string): Set<string> {
-	const keys = new Set<string>();
-	for (const item of cslItems(json)) if (typeof item.id === 'string') keys.add(item.id);
-	return keys;
-}
-
-/** Every key in a bibliography, read as its kind is read, and none from a kind the filter doesn't read. */
-export function referenceKeys(path: string, text: string): Set<string> {
-	const kind = bibliographyKind(path);
-	return kind === 'bib' ? bibKeys(text) : kind === 'json' ? cslKeys(text) : new Set();
-}
-
-/**
  * A wikilink target without its heading or block reference, or the `\` that
  * Obsidian leaves at its end when it escapes the alias's pipe in a table cell,
  * as the filter's `link` drops it.

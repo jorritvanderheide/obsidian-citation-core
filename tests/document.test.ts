@@ -191,7 +191,7 @@ describe('inputFiles', () => {
 });
 
 describe('pandocArgs', () => {
-	const run: Run = { obsidian: '/tmp/o.lua', filter: '/tmp/f.lua', afterCiteproc: '/tmp/a.lua', template: '/tmp/t.md', fonts: '/tmp/fonts', metadata: '/tmp/m.json', bibliographies: ['/v/lib.bib'], csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: '/v', output: '/out/n.docx' };
+	const run: Run = { obsidian: '/tmp/o.lua', filter: '/tmp/f.lua', afterCiteproc: '/tmp/a.lua', template: '/tmp/t.md', fonts: '/tmp/fonts', metadata: '/tmp/m.json', bibliography: '/v/lib.bib', csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: '/v', output: '/out/n.docx' };
 
 	it('runs the filter before citeproc, which can only cite what the filter made', () => {
 		const args = pandocArgs('docx', run);
@@ -318,12 +318,7 @@ describe('pandocArgs', () => {
 	});
 
 	it('exports without a bibliography when there is none', () => {
-		expect(pandocArgs('md', { ...run, bibliographies: [] }).some((arg) => arg.startsWith('--bibliography'))).toBe(false);
-	});
-
-	it('gives pandoc every bibliography, in order', () => {
-		const args = pandocArgs('md', { ...run, bibliographies: ['/z/mine.bib', '/z/lab.json'] });
-		expect(args.filter((arg) => arg.startsWith('--bibliography'))).toEqual(['--bibliography=/z/mine.bib', '--bibliography=/z/lab.json']);
+		expect(pandocArgs('md', { ...run, bibliography: null }).some((arg) => arg.startsWith('--bibliography'))).toBe(false);
 	});
 });
 
@@ -343,7 +338,7 @@ describe('a post', () => {
 
 	it('reads the note exactly as an export does, so a note reads the same on a site', () => {
 		for (const hardLineBreaks of [false, true]) {
-			const shared = { obsidian: 'o.lua', filter: 'f.lua', afterCiteproc: 'a.lua', metadata: 'm.json', bibliographies: ['l.bib'], csl: null, resourcePath: '.', hardLineBreaks, output: 'out' };
+			const shared = { obsidian: 'o.lua', filter: 'f.lua', afterCiteproc: 'a.lua', metadata: 'm.json', bibliography: 'l.bib', csl: null, resourcePath: '.', hardLineBreaks, output: 'out' };
 			const post = postArgs('html', { ...shared, postReferences: 'p.lua', references: 'r.json' });
 			const document = pandocArgs('docx', { ...shared, template: 't', fonts: 'f', referenceDoc: null, extra: [] });
 			expect(post.slice(0, 6)).toEqual(document.slice(0, 6));
@@ -351,7 +346,7 @@ describe('a post', () => {
 	});
 
 	it('runs the references filter after citeproc and before the paths are cleared, as Markdown only', () => {
-		const run = { obsidian: 'o.lua', filter: 'f.lua', postReferences: 'p.lua', afterCiteproc: 'a.lua', metadata: 'm.json', bibliographies: ['l.bib'], csl: null, resourcePath: '.', hardLineBreaks: false, references: 'r.json', output: 'out' };
+		const run = { obsidian: 'o.lua', filter: 'f.lua', postReferences: 'p.lua', afterCiteproc: 'a.lua', metadata: 'm.json', bibliography: 'l.bib', csl: null, resourcePath: '.', hardLineBreaks: false, references: 'r.json', output: 'out' };
 		const markdown = postArgs('markdown', run);
 		expect(markdown.indexOf('--citeproc')).toBeLessThan(markdown.indexOf('--lua-filter=p.lua'));
 		expect(markdown.indexOf('--lua-filter=p.lua')).toBeLessThan(markdown.indexOf('--lua-filter=a.lua'));

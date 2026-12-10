@@ -1,12 +1,10 @@
 // The bibliography's works, as a picker shows them: each one's key, who wrote
 // it, when, and its title.
 //
-// Read from the same `.bib` or CSL JSON files the filter cites from, and only
-// from entries it would read a key from (`bibKeys`, `cslKeys`), so a work
-// that can be picked is a work that can be cited. Only what a person needs to
-// recognise a work: citeproc formats it.
-
-import { bibliographyKind, cslItems } from './citations';
+// Read from the same `.bib` the filter cites from, and only from entries it
+// would read a key from (`bibKeys`), so a work that can be picked is a work
+// that can be cited. Only what a person needs to recognise a work: citeproc
+// formats it.
 
 /** One work, as a picker lists it. */
 export interface Entry {
@@ -46,69 +44,6 @@ export function bibEntries(bib: string): Entry[] {
 		});
 	}
 	return entries;
-}
-
-/** Every work in a CSL JSON file, in the file's order: each item with a string id. */
-export function cslEntries(json: string): Entry[] {
-	const entries: Entry[] = [];
-	for (const item of cslItems(json)) {
-		if (typeof item.id !== 'string') continue;
-		const authors = cslNames(item.author);
-		entries.push({
-			key: item.id,
-			names: authors.length > 0 ? authors : cslNames(item.editor),
-			more: false,
-			year: cslYear(item.issued),
-			title: typeof item.title === 'string' ? item.title : '',
-		});
-	}
-	return entries;
-}
-
-/** The family names in a CSL name list, or the whole name of an organisation. */
-function cslNames(list: unknown): string[] {
-	if (!Array.isArray(list)) return [];
-	return list
-		.map((name: unknown) => {
-			if (name === null || typeof name !== 'object') return '';
-			const { family, literal } = name as Record<string, unknown>;
-			return typeof family === 'string' ? family : typeof literal === 'string' ? literal : '';
-		})
-		.filter(Boolean);
-}
-
-/** The year of a CSL date: its first date part, or four digits in how it was written. */
-function cslYear(date: unknown): string {
-	if (date === null || typeof date !== 'object') return '';
-	const { 'date-parts': parts, raw, literal } = date as Record<string, unknown>;
-	const first: unknown = Array.isArray(parts) && Array.isArray(parts[0]) ? parts[0][0] : undefined;
-	if (typeof first === 'number' || typeof first === 'string') return String(first);
-	const written = typeof raw === 'string' ? raw : typeof literal === 'string' ? literal : '';
-	return /\d{4}/.exec(written)?.[0] ?? '';
-}
-
-/** Every work in a bibliography, read as its kind is read, and none from a kind the filter doesn't read. */
-export function referenceEntries(path: string, text: string): Entry[] {
-	const kind = bibliographyKind(path);
-	return kind === 'bib' ? bibEntries(text) : kind === 'json' ? cslEntries(text) : [];
-}
-
-/**
- * The works in every bibliography given, each key once, as the first file
- * that has it gives it: your own library and a lab's group library can share
- * a paper.
- */
-export function worksIn(files: readonly { path: string; text: string }[]): Entry[] {
-	const seen = new Set<string>();
-	const works: Entry[] = [];
-	for (const { path, text } of files) {
-		for (const entry of referenceEntries(path, text)) {
-			if (seen.has(entry.key)) continue;
-			seen.add(entry.key);
-			works.push(entry);
-		}
-	}
-	return works;
 }
 
 /** Who and when, as a citation would say it: "Marsh 2024", "Marsh and Lee 2024", "Marsh et al. 2024". */
