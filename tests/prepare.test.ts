@@ -19,6 +19,11 @@ const vault: Vault = {
 const options = { name: 'note', keyProperty: 'citekey', noteStyle: false };
 
 describe('prepare', () => {
+	it('cites a paper linked in a property that goes into the document, which pandoc reads as Markdown', () => {
+		const abstracted: Vault = { ...vault, parseYaml: () => ({ abstract: 'Builds on [[Marsh (2024) The Quiet Archive]].', keywords: ['[[jones-2019|Jones]]'] }) };
+		expect(prepare('---\nabstract: x\n---\nText.\n', abstracted, options).citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024', 'jones-2019': 'jones/2019' });
+	});
+
 	it('makes the note pandoc input, every step in its order', () => {
 		const note = [
 			'---',

@@ -126,10 +126,11 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 		return key === null ? { kind: 'note' } : { kind: 'paper', key };
 	};
 	const citationKeys: Record<string, string> = {};
-	for (const { linkpath } of targets) {
+	const cite = (linkpath: string) => {
 		const link = linkOf(linkpath);
 		if (link?.kind === 'paper') citationKeys[linkpath] = link.key;
-	}
+	};
+	for (const { linkpath } of targets) cite(linkpath);
 
 	const footnoted = footnotes(prose);
 	const posted = options.postOf ? linkPosts(footnoted, options.postOf) : footnoted;
@@ -141,6 +142,11 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 	const metadata = options.post
 		? postMetadata(frontmatter, title, options.name, options.noteStyle, options.post)
 		: documentMetadata(frontmatter, title, options.name, options.noteStyle);
+	// Pandoc reads the metadata as Markdown too, and the filter cites a link
+	// there, in an abstract that builds on a paper.
+	for (const words of textIn(metadata)) {
+		for (const { target } of wikilinks(wikilinked(words))) cite(linkpathOf(target).trim());
+	}
 	return {
 		markdown,
 		metadata,
@@ -149,6 +155,14 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 		unpublished: options.postOf ? unpublished(targets, resolve, propertyOf, options.postOf) : [],
 		unshown: options.post ? unshown(visible, options.post, vault.read ? (target) => embedded(linkpathOf(target).trim()) !== null : undefined) : [],
 	};
+}
+
+/** Every string in the metadata, in lists and maps too. */
+function textIn(value: unknown): string[] {
+	if (typeof value === 'string') return [value];
+	if (Array.isArray(value)) return value.flatMap(textIn);
+	if (value !== null && typeof value === 'object') return Object.values(value).flatMap(textIn);
+	return [];
 }
 
 /**

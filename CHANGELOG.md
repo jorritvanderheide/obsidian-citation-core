@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A paper linked in a property that goes into the document, like
+  `abstract: Builds on [[Marsh (2024)]]`, cites: `prepare` reads the links
+  in the metadata too, as pandoc does. Before, it came out as words, and the
+  check said the bibliography lacked a key it had.
 - The filter takes the keys of the bibliographies from the plugin, as the
   third argument of `withCitationKeys` (`bibliography-keys`), or as
   `bibliographyKeys` given to `withFiles`, and then opens no file. Lua
