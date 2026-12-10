@@ -31,10 +31,6 @@ Each version is a tag, and a plugin pins only a tagged commit.
 - `installedStyles` lists the styles in Zotero's styles folder by title,
   with the name the citation style setting takes, and `styleTitle` reads a
   style's title.
-- `siblings` knows which settings the citation plugins share. `sharedIn`
-  reads them from a sibling's `data.json`, Paper Trail's papers folder
-  included, `siblingStatus` says under a setting when a sibling uses
-  another value, and `copyLabel` what a button copying them does.
 - A failed run says what it means first when it's one of the usual PDF
   failures: a LaTeX package that isn't installed, a font that isn't, or a
   PDF engine pandoc can't find (`explainPandocError`, `pandocFailure`).
