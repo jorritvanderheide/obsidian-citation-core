@@ -9,6 +9,8 @@
 // `[[a|a, p. 4]]` is `[@a, p. 4]`, and `[[a|-a, p. 4]]` is `[-@a, p. 4]`. Not
 // after `#`: Obsidian takes `[[a#p. 4]]` for a heading.
 
+import { segments } from './markdown';
+
 /**
  * Every word that starts a locator: Better BibTeX's abbreviations, their
  * plurals, and the whole words. The filter reads a locator by the same words
@@ -49,9 +51,14 @@ export function typedLocator(typed: string): string {
 	return /^\d/.test(text) ? `p. ${text}` : text;
 }
 
-/** A citation of one work, by its note's name or its key, with the page someone typed, if any. */
-export function citationLink(target: string, typed = ''): string {
-	return typed.trim() === '' ? `[[${target}]]` : `[[${target}|${target}, ${typedLocator(typed)}]]`;
+/**
+ * A citation of one work, by its note's name or its key, with the page someone
+ * typed, if any, and with a `-` against the name when the author is left out.
+ */
+export function citationLink(target: string, typed = '', author = true): string {
+	const name = author ? target : `-${target}`;
+	const page = typed.trim() === '' ? '' : `, ${typedLocator(typed)}`;
+	return name === target && page === '' ? `[[${target}]]` : `[[${target}|${name}${page}]]`;
 }
 
 /** A wikilink in a line of text, and where it sits. */
@@ -159,4 +166,47 @@ export function toggleAuthor(link: LinkSpan): string {
 		label = label[start - 1] === '-' ? label.slice(0, start - 1) + label.slice(start) : `${label.slice(0, start)}-${label.slice(start)}`;
 	}
 	return label === name ? `[[${target}]]` : `[[${target}|${label}]]`;
+}
+
+/** A search for a work to cite, typed after `@`. */
+export interface CiteQuery {
+	/** Where in the line the search starts: its `@`, or the `-` before it. */
+	from: number;
+	/** What was typed after the `@`, up to a `#`. */
+	query: string;
+	/** What was typed after the `#`, for a page, or empty. */
+	page: string;
+	/** False after `-@`, which leaves the author out, as `[-@key]` does in pandoc. */
+	author: boolean;
+}
+
+/**
+ * What someone is searching for when they type `@` to cite, or null when the
+ * `@` before the cursor isn't one.
+ *
+ * The `@`, or `-@` for a citation without the author, starts a word, at the
+ * start of the line or after a space, and at least one character follows it.
+ * So an email address, a handle in a URL, pandoc's own `[@key]`, and `(@key`,
+ * which would export in double parentheses as a link, are left alone, and a
+ * lone `@` opens nothing that Enter could pick. A `#` after the search starts
+ * a page, `@marsh#12`, the way Obsidian's `[[marsh2024#p. 12]]` reads. The search stops at a space.
+ * Inside a wikilink, a backtick span or a fenced block it isn't a citation,
+ * and neither is it after a backtick on the line that nothing closes yet,
+ * which is a span still being typed. `textBefore` is the note up to the
+ * cursor, asked for only when the line looks like a citation, since a long
+ * note is read on every key.
+ */
+export function citeQuery(lineBefore: string, textBefore: () => string): CiteQuery | null {
+	const match = /(?:^|\s)(-?)@([^\s@[\]()#]+)(#[^\s@[\]()#]*)?$/.exec(lineBefore);
+	if (!match) return null;
+	const query = match[2]!;
+	const page = match[3] ?? '';
+	const at = lineBefore.length - page.length - query.length - 1 - match[1]!.length;
+	const line = lineBefore.slice(0, at);
+	if (/\[\[(?:(?!\]\]).)*$/.test(line)) return null;
+	const last = segments(textBefore()).pop();
+	if (last === undefined || last.code) return null;
+	const prose = last.text.slice(last.text.lastIndexOf('\n') + 1);
+	if (prose.slice(0, prose.length - (lineBefore.length - at)).includes('`')) return null;
+	return { from: at, query, page: page.slice(1), author: match[1] === '' };
 }

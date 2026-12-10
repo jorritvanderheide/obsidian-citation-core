@@ -13,6 +13,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
   its leading H1, which is its title, and with footnote
   labels of its own. Without `read`, nothing changes: an embedded note is
   left out, as before.
+- `citeQuery` says what someone is searching for when they type `@` to cite
+  in a note, or that the `@` isn't one: inside a word, after `[` or `(`, in a
+  wikilink or in code. After `-@` the author is left out, and a `#` starts
+  a page: `@marsh#12`.
+- `citationLink` can leave the author out: `[[key|-key]]`.
 
 ## 0.6.0
 

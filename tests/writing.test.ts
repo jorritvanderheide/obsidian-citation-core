@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { citationLink, isLocator, LOCATOR_TERMS, linkAt, linkName, toggleAuthor, typedLocator, withPage } from '../src/core/writing';
+import { citationLink, citeQuery, isLocator, LOCATOR_TERMS, linkAt, linkName, toggleAuthor, typedLocator, withPage } from '../src/core/writing';
 
 describe('LOCATOR_TERMS', () => {
 	it('is the filter’s list, word for word', () => {
@@ -42,6 +42,11 @@ describe('citationLink', () => {
 		expect(citationLink('okafor2025')).toBe('[[okafor2025]]');
 		expect(citationLink('okafor2025', '4')).toBe('[[okafor2025|okafor2025, p. 4]]');
 		expect(citationLink('Okafor on authenticity', 'ch. 3')).toBe('[[Okafor on authenticity|Okafor on authenticity, ch. 3]]');
+	});
+
+	it('leaves the author out with a - against the name', () => {
+		expect(citationLink('okafor2025', '', false)).toBe('[[okafor2025|-okafor2025]]');
+		expect(citationLink('okafor2025', '4', false)).toBe('[[okafor2025|-okafor2025, p. 4]]');
 	});
 });
 
@@ -148,5 +153,73 @@ describe('toggleAuthor', () => {
 
 	it('does not take a word that only starts with the name for it', () => {
 		expect(toggled('[[a|about]]')).toBe('[[a|-a]]');
+	});
+});
+
+describe('citeQuery', () => {
+	/** The query at the end of the note, the cursor after its last character. */
+	const found = (text: string) => citeQuery(text.slice(text.lastIndexOf('\n') + 1), () => text);
+	const query = (text: string) => found(text)?.query ?? null;
+
+	it('reads what follows an @ that starts a word', () => {
+		expect(query('@marsh')).toBe('marsh');
+		expect(query('As @marsh')).toBe('marsh');
+		expect(query('Intro\n\nAs @marsh2024:a')).toBe('marsh2024:a');
+	});
+
+	it('says where the search starts, and whether the author is left out', () => {
+		expect(found('As @marsh')).toEqual({ from: 3, query: 'marsh', page: '', author: true });
+		expect(found('Marsh -@marsh')).toEqual({ from: 6, query: 'marsh', page: '', author: false });
+		expect(found('-@marsh')).toEqual({ from: 0, query: 'marsh', page: '', author: false });
+	});
+
+	it('reads a page after #', () => {
+		expect(found('As @marsh#12')).toEqual({ from: 3, query: 'marsh', page: '12', author: true });
+		expect(found('Marsh -@marsh#12-14')).toEqual({ from: 6, query: 'marsh', page: '12-14', author: false });
+		expect(found('As @marsh#')).toEqual({ from: 3, query: 'marsh', page: '', author: true });
+		expect(found('As @#12')).toBeNull();
+		expect(found('As @marsh#12#3')).toBeNull();
+		expect(found('As @marsh#12 ')).toBeNull();
+	});
+
+	it('waits for a character after the @', () => {
+		expect(query('As @')).toBeNull();
+	});
+
+	it('stops at a space', () => {
+		expect(query('As @marsh ')).toBeNull();
+		expect(query('As @marsh shows')).toBeNull();
+	});
+
+	it('leaves an @ inside a word, and pandoc’s own citations', () => {
+		expect(query('mail me@example')).toBeNull();
+		expect(query('see https://example.org/@user')).toBeNull();
+		expect(query('as [@marsh')).toBeNull();
+		expect(query('as [-@marsh')).toBeNull();
+		expect(query('pre-@marsh')).toBeNull();
+		expect(query('--@marsh')).toBeNull();
+		expect(query('as shown (@mar')).toBeNull();
+		expect(query('@marsh@x')).toBeNull();
+	});
+
+	it('leaves an @ inside a wikilink', () => {
+		expect(query('see [[marsh2024|as @mar')).toBeNull();
+		expect(query('see [[marsh2024]] and @mar')).toBe('mar');
+	});
+
+	it('leaves code alone', () => {
+		expect(query('```python\nclass A:\n    @prop')).toBeNull();
+		expect(query('```\ncode\n```\nAs @marsh')).toBe('marsh');
+		expect(query('a `x` and `y = @prop')).toBeNull();
+		expect(query('a `x @y` then @marsh')).toBe('marsh');
+	});
+
+	it('reads the note only when the line looks like a citation', () => {
+		let read = 0;
+		citeQuery('no citation here', () => {
+			read++;
+			return '';
+		});
+		expect(read).toBe(0);
 	});
 });
