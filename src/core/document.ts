@@ -57,6 +57,25 @@ export function noteStyle(csl: string): boolean {
 }
 
 /**
+ * A `.csl` style's title, as Zotero lists it under Settings > Cite: the
+ * first `<title>` in its `<info>`, with XML's escapes undone. Null for a
+ * file without one.
+ */
+export function styleTitle(csl: string): string | null {
+	const info = /<info\b[^>]*>([\s\S]*?)<\/info>/.exec(csl)?.[1] ?? '';
+	const title = /<title\b[^>]*>([\s\S]*?)<\/title>/.exec(info)?.[1]?.trim();
+	if (!title) return null;
+	return title
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&apos;/g, "'")
+		.replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+		.replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+		.replace(/&amp;/g, '&');
+}
+
+/**
  * Markdown has no title block of its own, so the title goes on top as a
  * heading. Only the title: the rest of the metadata, and the bibliography's
  * path on your disk with it, stays out of text meant for pasting elsewhere.

@@ -28,6 +28,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
   JSON `.json`, each item's string `id`, and so do `cslKeys` and
   `referenceKeys`, held to it by tests. `cslEntries`, `referenceEntries`
   and `worksIn` give a picker the works in every file, each key once.
+- `installedStyles` lists the styles in Zotero's styles folder by title,
+  with the name the citation style setting takes, and `styleTitle` reads a
+  style's title.
 
 ## 0.6.0
 

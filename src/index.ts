@@ -11,4 +11,5 @@ export * from './core/slides';
 export * from './core/writing';
 export * from './core/built-in';
 export * from './pandoc';
+export * from './styles';
 export * from './wasm';

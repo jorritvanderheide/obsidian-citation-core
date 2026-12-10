@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, type Run } from '../src/core/document';
+import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, type Run } from '../src/core/document';
 
 describe('documentMetadata', () => {
 	it('takes the title from the heading first, then the property, then the name', () => {
@@ -21,6 +21,18 @@ describe('documentMetadata', () => {
 	it('heads the list Bibliography under a style that cites in footnotes', () => {
 		expect(documentMetadata(null, null, 'n', true)['reference-section-title']).toBe('Bibliography');
 		expect(documentMetadata({ 'reference-section-title': 'Bronnen' }, null, 'n', true)['reference-section-title']).toBe('Bronnen');
+	});
+});
+
+describe('styleTitle', () => {
+	it('reads the title in the style’s info, as Zotero lists it', () => {
+		const csl = '<?xml version="1.0"?>\n<style class="in-text">\n  <info>\n    <title>American Psychological Association 7th edition</title>\n    <title-short>APA</title-short>\n  </info>\n</style>';
+		expect(styleTitle(csl)).toBe('American Psychological Association 7th edition');
+	});
+
+	it('undoes XML’s escapes, and finds no title outside the info', () => {
+		expect(styleTitle('<info><title>Taylor &amp; Francis &#8211; Harvard</title></info>')).toBe('Taylor & Francis – Harvard');
+		expect(styleTitle('<macro><title>Not this</title></macro>')).toBeNull();
 	});
 });
 
