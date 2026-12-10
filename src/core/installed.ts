@@ -98,14 +98,16 @@ export function searchPath(env: Record<string, string | undefined>, path: Platfo
 
 /**
  * Where a program called `name` is, as a shell finds it on the PATH, or null.
- * Windows also tries the PATHEXT extensions, and macOS (`platform` is
- * `darwin`) the folders its installers use after the PATH. `exists` says
- * whether a file is there.
+ * On Windows only `.exe` and `.com`, the programs Node starts without a
+ * shell: a `pandoc.cmd` or `.bat` earlier on the PATH would win, and then not
+ * start. macOS (`platform` is `darwin`) also looks in the folders its
+ * installers use, after the PATH. `exists` says whether a file, not a folder,
+ * is there.
  */
 export function findOnPath(name: string, env: Record<string, string | undefined>, path: PlatformPath, exists: (file: string) => boolean, platform = ''): string | null {
 	const windows = path.sep === '\\';
 	const dirs = programFolders(env, path, platform);
-	const extensions = windows ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').map((ext) => ext.toLowerCase())] : [''];
+	const extensions = windows ? ['.exe', '.com'] : [''];
 	for (const dir of dirs) {
 		for (const ext of extensions) {
 			const file = path.join(dir, name + ext);

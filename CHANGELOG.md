@@ -6,6 +6,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- On Windows, `findOnPath` takes only a `.exe` or `.com`, which Node starts
+  without a shell, and `exists` must say whether a file is there: `isFile`, now
+  exported, says so. A `pandoc.cmd` earlier on the PATH, or a folder called
+  pandoc, was found and then didn't start. A pandoc that won't start says it
+  should be the program, not its folder, only when it is a folder.
 - A `#` straight after a link stays, `[[Marsh]]#draft`: since tags are read
   outside links, the piece after a link counted as the start of a line.
 - A key with spaces around it in a link, `[[ marsh2024 ]]`, cites: the filter

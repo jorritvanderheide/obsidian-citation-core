@@ -2,7 +2,7 @@
 import { execFile, spawn } from 'child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
-import { existsSync } from 'fs';
+import { statSync } from 'fs';
 import path, { join } from 'path';
 import afterCiteproc from '../pandoc/after-citeproc.lua';
 import obsidian from '../pandoc/obsidian.lua';
@@ -154,7 +154,23 @@ const missingPandoc = (executable: string, settings: string) =>
  */
 function unstarted(executable: string, settings: string, code: string): ExportError {
 	if (code === 'ENOENT') return missingPandoc(executable, settings);
-	return new ExportError(`Couldn't run pandoc at "${executable}". Check the path in ${settings}: it should be the pandoc program, not the folder it's in. (${code})`);
+	let folder = false;
+	try {
+		folder = statSync(executable).isDirectory();
+	} catch {
+		// Not there to look at: said as the code says.
+	}
+	if (folder) return new ExportError(`Couldn't run pandoc at "${executable}". Check the path in ${settings}: it should be the pandoc program, not the folder it's in. (${code})`);
+	return new ExportError(`Couldn't run pandoc at "${executable}". Check the path in ${settings}: it should be the pandoc program itself, like pandoc.exe on Windows, and one you're allowed to run. (${code})`);
+}
+
+/** Whether a file, not a folder, is at `path`: what `findOnPath` needs to know. */
+export function isFile(path: string): boolean {
+	try {
+		return statSync(path).isFile();
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -201,7 +217,7 @@ export async function pandocFor(setting: string, vault: string, settings = SETTI
 	const named = pandocExecutable(setting);
 	// The default is found where a shell would find it, and where macOS's
 	// installers put it, which an app from the Dock doesn't see.
-	const executable = named === DEFAULT_PANDOC ? (findOnPath(DEFAULT_PANDOC, process.env, path, existsSync, process.platform) ?? DEFAULT_PANDOC) : named;
+	const executable = named === DEFAULT_PANDOC ? (findOnPath(DEFAULT_PANDOC, process.env, path, isFile, process.platform) ?? DEFAULT_PANDOC) : named;
 	const said = await installedVersion(executable, vault, settings);
 	const pandoc = { ...installedPandoc(executable, vault, settings), executable, version: pandocVersion(said) };
 	const age = pandocAge(said);

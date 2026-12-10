@@ -84,7 +84,13 @@ describe('findOnPath', () => {
 		expect(findOnPath('pandoc', {}, posix, () => true)).toBeNull();
 	});
 
-	it('tries the PATHEXT extensions on Windows', () => {
+	it('takes only a .exe or .com on Windows, which Node starts without a shell', () => {
+		const files = new Set(['C:\\Tools\\pandoc.cmd', 'C:\\Tools\\pandoc', 'C:\\Program Files\\Pandoc\\pandoc.exe']);
+		const env = { Path: 'C:\\Tools;C:\\Program Files\\Pandoc' };
+		expect(findOnPath('pandoc', env, win32, (file) => files.has(file))).toBe('C:\\Program Files\\Pandoc\\pandoc.exe');
+	});
+
+	it('finds pandoc.exe on the Windows Path, written Path', () => {
 		const files = new Set(['C:\\Program Files\\Pandoc\\pandoc.exe']);
 		const env = { Path: 'C:\\Windows;C:\\Program Files\\Pandoc', PATHEXT: '.COM;.EXE' };
 		expect(findOnPath('pandoc', env, win32, (file) => files.has(file))).toBe('C:\\Program Files\\Pandoc\\pandoc.exe');

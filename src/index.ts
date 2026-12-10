@@ -19,7 +19,7 @@ export { citationLink, citeQuery, linkAt, linkName, toggleAuthor, withPage, type
 export { bibEntries, byline, type Entry } from './core/bibliography';
 
 // Running pandoc, and the files it needs.
-export { ExportError, pandocFor, runCheck, withFiles, type Pandoc } from './pandoc';
+export { ExportError, isFile, pandocFor, runCheck, withFiles, type Pandoc } from './pandoc';
 export { findOnPath } from './core/installed';
 export { expandHome, insideVault, isBibFile, missingBibliography, missingStyle, settingPath, stylePath, withExtension } from './core/paths';
 export { installedStyles, type Style } from './styles';
