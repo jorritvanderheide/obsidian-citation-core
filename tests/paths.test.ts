@@ -1,7 +1,12 @@
+import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import { isBibFile, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, insideVault, withExtension, within } from '../src/core/paths';
 
 describe('expandHome', () => {
+	it('reads ~\\ as the home folder, as Windows writes it', () => {
+		expect(expandHome('~\\Zotero\\library.bib', '/home/ann')).toBe(join('/home/ann', 'Zotero\\library.bib'));
+	});
+
 	it('reads ~ as the home folder, and nothing else', () => {
 		expect(expandHome('~', '/home/a')).toBe('/home/a');
 		expect(expandHome('~/Documents', '/home/a')).toBe('/home/a/Documents');

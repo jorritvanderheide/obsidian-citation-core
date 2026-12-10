@@ -6,6 +6,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `expandHome` reads `~\` as the home folder too, as Windows writes it:
+  `~\Zotero\library.bib` was taken for a folder in the vault.
 - A Markdown embed of a file in the vault that isn't an image, `![](Notes.md)`
   or `![](paper.pdf)`, which Obsidian writes with wikilinks off, is left out
   (`imageLinks`). Pandoc packed the whole file into a Word export, comments

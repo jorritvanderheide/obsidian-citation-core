@@ -1,10 +1,10 @@
 // Paths, as strings. Nothing here touches the disk.
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'path';
 
-/** `~` and `~/…` as the home folder, the way a shell reads them. */
+/** `~`, `~/…` and, as on Windows, `~\\…` as the home folder, the way a shell reads them. */
 export function expandHome(path: string, home: string): string {
 	if (path === '~') return home;
-	if (path.startsWith('~/')) return join(home, path.slice(2));
+	if (path.startsWith('~/') || path.startsWith('~\\')) return join(home, path.slice(2));
 	return path;
 }
 
