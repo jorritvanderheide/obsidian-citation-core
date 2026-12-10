@@ -261,7 +261,7 @@ describe.skipIf(!installed())('a link to a paper note under another name', () =>
 	});
 });
 
-// The check: a run with only the reading arguments, and the filter's report.
+// The check: a run with the reading arguments and yours, without citeproc, and the filter's report.
 describe.skipIf(!installed())('the check before a run', () => {
 	it('reports the links turned into words and the keys read, which lostCitations sorts', () => {
 		const vault: Vault = {

@@ -2,8 +2,8 @@
 // it, when, and its title.
 //
 // Read from the same `.bib` the filter cites from, and only from entries it
-// would read a key from (`bibKeys`), so a work that can be picked is a work
-// that can be cited. Only what a person needs to recognise a work: citeproc
+// would read a key from (the filter's `read_bib`), so a work that can be
+// picked is a work that can be cited, which `tests/pandoc.test.ts` holds. Only what a person needs to recognise a work: citeproc
 // formats it.
 
 /** One work, as a picker lists it. */
@@ -18,7 +18,7 @@ export interface Entry {
 	title: string;
 }
 
-/** An entry's start, at the start of a line, as `bibKeys` reads it. */
+/** An entry's start, at the start of a line, as the filter's `read_bib` reads it. */
 const HEAD = /^[ \t]*@(\w+)\s*([{(])\s*([^,\s]+)\s*,/gm;
 
 /** Entries that hold no work. */

@@ -152,7 +152,7 @@ export interface Run {
 	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
 	csl: string | null;
-	/** Where pandoc looks for images: folders as `Pandoc.see` gives them, joined with `Pandoc.delimiter`. */
+	/** Where pandoc looks for images: folders joined with Node's `path.delimiter`. */
 	resourcePath: string;
 	/** Whether one newline is a line break, from `lineBreaks`. */
 	hardLineBreaks: boolean;
@@ -268,11 +268,6 @@ const RAGGED_FOOTNOTES = '\\makeatletter\\AtBeginDocument{\\let\\dc@makefntext\\
 /** The options that chose LaTeX's citation commands, for the LaTeX export there was. */
 const CITATION_COMMANDS = ['--natbib', '--biblatex'];
 
-/**
- * Open Sans from `folder`, through fontspec. The path is written with forward
- * slashes, which TeX reads on Windows too, and detokenized, so a `~` in it, as
- * in a Windows short name, stays a character.
- */
 /** The PDF engines that are LaTeX, which the LaTeX lines in `latexLook` are for. */
 const LATEX_ENGINES = new Set(['xelatex', 'lualatex', 'pdflatex', 'latexmk', 'tectonic']);
 
@@ -335,6 +330,11 @@ function typstLook(run: Pick<Run, 'extra' | 'fonts'>): string[] {
 	return args;
 }
 
+/**
+ * Open Sans from `folder`, through fontspec. The path is written with forward
+ * slashes, which TeX reads on Windows too, and detokenized, so a `~` in it, as
+ * in a Windows short name, stays a character.
+ */
 function openSans(folder: string): string[] {
 	const path = folder.replace(/\\/g, '/').replace(/\/?$/, '/');
 	const options = [`Path={\\detokenize{${path}}}`, 'Extension=.ttf', 'UprightFont=*-Regular', 'ItalicFont=*-Italic', 'BoldFont=*-Bold', 'BoldItalicFont=*-BoldItalic'];
@@ -507,7 +507,7 @@ export interface PostRun {
 	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
 	csl: string | null;
-	/** Where pandoc looks for images: folders as `Pandoc.see` gives them, joined with `Pandoc.delimiter`. */
+	/** Where pandoc looks for images: folders joined with Node's `path.delimiter`. */
 	resourcePath: string;
 	/** Whether one newline is a line break, from `lineBreaks`. */
 	hardLineBreaks: boolean;

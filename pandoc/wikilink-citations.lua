@@ -46,8 +46,8 @@ local keys = {}
 local paper_keys = {}
 
 --- The characters JavaScript's `trim` takes off, by code point, so a linkpath
---- here is the one the plugin names in `citation-keys`: `linkpathOf` and
---- `trim` in `core/prepare.ts`.
+--- here is the one the plugin names in `citation-keys`: `linkpathOf` in
+--- `core/citations.ts`, trimmed in `core/prepare.ts`.
 local SPACES = {}
 for _, code in ipairs({ 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF }) do SPACES[code] = true end
 for code = 0x2000, 0x200A do SPACES[code] = true end

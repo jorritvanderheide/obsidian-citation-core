@@ -128,8 +128,8 @@ no `[@key]` citations.
 ## The check
 
 Before a run, a plugin asks pandoc which citations are about to be lost. It runs
-pandoc on the prepared note with only the reading arguments and the filter
-(`checkArgs`, `runCheck`), and the filter writes a report to the file
+pandoc on the prepared note with the reading arguments, your own arguments and
+the filter, without citeproc (`checkArgs`, `runCheck`), and the filter writes a report to the file
 `lost-citations-out` names: every wikilink it turned into words, by its
 linkpath and the key it read it as, and every key in the bibliographies.
 `lostCitations` sorts the links by `linked`:
