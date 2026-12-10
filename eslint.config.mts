@@ -11,7 +11,7 @@ export default defineConfig(
 			},
 			parserOptions: {
 				projectService: {
-					allowDefaultProject: ['eslint.config.mts', 'vitest.config.ts', 'scripts/pandoc-wasm.mjs'],
+					allowDefaultProject: ['eslint.config.mts', 'vitest.config.ts'],
 				},
 				tsconfigRootDir: import.meta.dirname,
 			},

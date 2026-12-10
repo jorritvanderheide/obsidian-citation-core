@@ -51,18 +51,6 @@ export function noteStyle(csl: string): boolean {
 }
 
 /**
- * The citation style and Word template a note asks for in its properties,
- * `csl` and `reference-doc`, as pandoc and Zettlr call them, or null for
- * each it doesn't: a chapter for a supervisor in one style, a paper for a
- * journal in another, with the journal's template. Only text counts.
- */
-export function noteOverrides(frontmatter: unknown): { csl: string | null; referenceDoc: string | null } {
-	const properties = frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {};
-	const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
-	return { csl: text(properties.csl), referenceDoc: text(properties['reference-doc']) };
-}
-
-/**
  * What pandoc's error output means, in plain words, for the failures a PDF
  * usually meets: a LaTeX package the TeX distribution doesn't have, as with
  * BasicTeX or a small MiKTeX, a font a `mainfont` of yours names that isn't
@@ -284,19 +272,6 @@ export function pdfEngineIn(extra: string[]): string | null {
 	return engine;
 }
 
-/**
- * Which PDF engine to run: yours, when your arguments name one; otherwise
- * xelatex, or typst on a computer without TeX, which is a small program
- * where a TeX distribution is gigabytes; or none, when neither is there.
- * `onPath` says where a program is, or null.
- */
-export function choosePdfEngine(extra: string[], onPath: (name: string) => string | null): { kind: 'yours' } | { kind: 'found'; engine: 'xelatex' | 'typst' } | { kind: 'none' } {
-	if (pdfEngineIn(extra) !== null) return { kind: 'yours' };
-	if (onPath('xelatex') !== null) return { kind: 'found', engine: 'xelatex' };
-	if (onPath('typst') !== null) return { kind: 'found', engine: 'typst' };
-	return { kind: 'none' };
-}
-
 /** How a PDF looks through LaTeX. */
 function latexLook(run: Pick<Run, 'extra' | 'fonts'>): string[] {
 	const args: string[] = [];
@@ -350,93 +325,6 @@ function setsVariable(extra: string[], name: string): boolean {
 	const value = new RegExp(`^${name}[=:]`);
 	const option = new RegExp(`^(-V|-M|--variable=|--metadata=)${name}[=:]`);
 	return extra.some((arg, i) => option.test(arg) || (value.test(arg) && ['-V', '-M', '--variable', '--metadata'].includes(extra[i - 1] ?? '')));
-}
-
-/**
- * The Pandoc arguments setting, as arguments: split at spaces, with quotes,
- * single or double, holding a value with spaces together, and `~` at the start
- * of a path as the home folder. A backslash is only a backslash, so a Windows
- * path is written as it is.
- */
-export function splitArgs(value: string, home: string): string[] {
-	const args: string[] = [];
-	let arg: string | null = null;
-	let quote: string | null = null;
-	for (const char of value) {
-		if (quote !== null) {
-			if (char === quote) quote = null;
-			else arg += char;
-		} else if (char === '"' || char === "'") {
-			quote = char;
-			arg ??= '';
-		} else if (/\s/.test(char)) {
-			if (arg !== null) args.push(arg);
-			arg = null;
-		} else {
-			arg = (arg ?? '') + char;
-		}
-	}
-	if (arg !== null) args.push(arg);
-	return args.map((each) => each.replace(/^~(?=\/|$)/, home).replace(/^(--[\w-]+=)~(?=\/)/, `$1${home}`));
-}
-
-// What Due Credit decides itself, or what would break a promise it makes, and
-// why, by the options that do it: long ones by name, short ones with or
-// without their value attached.
-const REFUSED: [string[], string][] = [
-	[['-o', '--output'], 'the save dialog picks where the file goes, and keeps it out of your vault'],
-	[['-f', '-r', '--from', '--read'], 'Due Credit reads the note the way Obsidian writes it'],
-	[['-t', '-w', '--to', '--write'], 'the export command you run picks the format'],
-	[['-d', '--defaults'], 'a defaults file could change everything Due Credit sets up, including where the file goes'],
-	[['--extract-media', '--log'], 'it writes a file of its own, and that file could end up in your vault'],
-	[['-h', '--help', '-v', '--version', '-D', '--print-default-template', '--print-default-data-file', '--print-highlight-style', '--list-input-formats', '--list-output-formats', '--list-extensions', '--list-highlight-languages', '--list-highlight-styles', '--dump-args', '--bash-completion'], "it only prints something, and doesn't export anything"],
-];
-
-/** Pandoc's short options that take a value: in a bundle, the rest of it is the value. */
-const VALUED = new Set(['f', 'r', 't', 'w', 'o', 'M', 'd', 'V', 'H', 'B', 'A', 'F', 'L', 'T', 'c', 'D']);
-
-/**
- * Whether an argument gives pandoc an option, as pandoc reads it. A long one
- * by its name or any part of it from the start, since pandoc takes one that
- * names only that option, and turns down one that names several. A short one
- * anywhere in a bundle, `-sd x.yaml` being `-s -d x.yaml`, up to the first
- * that takes a value, whose value is the rest: `-Mdate=2024` is no `-d`.
- */
-function gives(arg: string, option: string): boolean {
-	if (arg.startsWith('--')) {
-		const name = arg.slice(2).split('=')[0] ?? '';
-		return option.startsWith('--') && name !== '' && option.startsWith(`--${name}`);
-	}
-	if (!arg.startsWith('-') || option.startsWith('--')) return false;
-	for (const letter of arg.slice(1)) {
-		if (`-${letter}` === option) return true;
-		if (VALUED.has(letter)) return false;
-	}
-	return false;
-}
-
-/** The first argument Due Credit will not pass on, and why, or null. */
-export function refused(args: string[]): { arg: string; why: string } | null {
-	for (const arg of args) {
-		for (const [options, why] of REFUSED) {
-			if (options.some((option) => gives(arg, option))) return { arg, why };
-		}
-	}
-	return null;
-}
-
-/**
- * The files pandoc would read instead of the note, from `pandoc --dump-args`
- * with the extra arguments: the output on its first line, then the inputs, `-`
- * for standard input. A word pandoc does not take as an option's value is a
- * file to read, and the export would be of that file.
- */
-export function inputFiles(dump: string): string[] {
-	return dump
-		.split(/\r?\n/)
-		.slice(1)
-		.map((line) => line.trim())
-		.filter((line) => line !== '' && line !== '-');
 }
 
 // A post for a website, which In the Open sends over Micropub: the same note,

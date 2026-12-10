@@ -40,21 +40,6 @@ export function stylePath(value: string, home: string): string {
 }
 
 /**
- * Where the citation style a note's `csl` property names is: a bare name
- * among the styles Zotero has installed, as for the setting, and a path from
- * the vault, as a Word template's is, so `Styles/journal.csl` works.
- */
-export function noteStylePath(value: string, vault: string, home: string): string {
-	return /[/\\]/.test(value) ? settingPath(value, vault, home) : stylePath(value, home);
-}
-
-/** What to say when the file a note's property names isn't there: its `csl` or its `reference-doc`. */
-export function missingNoteFile(property: 'csl' | 'reference-doc', path: string, setting: string): string {
-	const what = property === 'csl' ? 'citation style' : 'Word template';
-	return `This note's ${property} property asks for a ${what} at ${path}, and there's no file there. Fix the property, or take it out to use the ${setting} setting.`;
-}
-
-/**
  * Whether a file is a `.bib`, by its extension, as the filter's `read_bib`
  * tells: `.bib` or `.bibtex`. The filter reads keys from no other kind, so a
  * link to a paper in one would come out as plain text.

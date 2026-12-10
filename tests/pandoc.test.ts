@@ -7,7 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { TESTED_PANDOC } from '../src/core/installed';
 import { bibEntries } from '../src/core/bibliography';
 import { lostCitations, nearKey, readLostReport } from '../src/core/citations';
-import { checkArgs, inputFiles, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, refused, slideArgs } from '../src/core/document';
+import { checkArgs, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, slideArgs } from '../src/core/document';
 import { footnotes, wikilinked } from '../src/core/markdown';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
@@ -52,21 +52,6 @@ describe.skipIf(!installed() || process.env.PANDOC_OTHER_VERSION === '1')('the p
 	it(`is pandoc ${TESTED_PANDOC}, the version the plugins are tested with, and CI's`, () => {
 		const found = execFileSync('pandoc', ['--version'], { encoding: 'utf8' }).split('\n')[0];
 		expect(found, `Run the tests in nix develop, which has pandoc ${TESTED_PANDOC}`).toBe(`pandoc ${TESTED_PANDOC}`);
-	});
-});
-
-describe.skipIf(!installed())('the options Due Credit refuses', () => {
-	// A refused option is matched by any start of its name, the way pandoc reads
-	// it. An option of pandoc's own whose whole name is such a start would be
-	// turned down for nothing: pandoc's own list says there is none.
-	it('include no other option pandoc has, by its whole name', () => {
-		const ours = ['output', 'from', 'read', 'to', 'write', 'defaults', 'extract-media', 'log', 'help', 'version', 'print-default-template', 'print-default-data-file', 'print-highlight-style', 'list-input-formats', 'list-output-formats', 'list-extensions', 'list-highlight-languages', 'list-highlight-styles', 'dump-args', 'bash-completion'];
-		const listed = [...execFileSync('pandoc', ['--help'], { encoding: 'utf8' }).matchAll(/--([a-z][a-z-]*)/g)].map((match) => match[1] ?? '');
-		expect(listed.length).toBeGreaterThan(100);
-		expect(listed.filter((name) => !ours.includes(name) && refused([`--${name}`]) !== null)).toEqual([]);
-		const short = [...execFileSync('pandoc', ['--help'], { encoding: 'utf8' }).matchAll(/^\s+-([A-Za-z])\b/gm)].map((match) => match[1] ?? '');
-		expect(short.filter((letter) => !'ofrtwdhvD'.includes(letter) && refused([`-${letter}`]) !== null)).toEqual([]);
-		expect(short).toContain('M');
 	});
 });
 
@@ -490,18 +475,6 @@ describe.skipIf(!installed())('a highlight', () => {
 		expect(exported('md')).toBe('Some ==marked== text.\n');
 	});
 
-});
-
-describe.skipIf(!installed())('arguments of your own', () => {
-	const dump = (args: string[]) => execFileSync('pandoc', ['--dump-args', ...args]).toString();
-
-	it('are options and their values, which pandoc reads as no file', () => {
-		expect(inputFiles(dump(['--toc', '-V', 'geometry:margin=1in', '--filter', 'x', '-N']))).toEqual([]);
-	});
-
-	it('give away a word pandoc would read in place of the note', () => {
-		expect(inputFiles(dump(['--toc', 'notes.md']))).toEqual(['notes.md']);
-	});
 });
 
 describe.skipIf(!installed())('a Word template', () => {

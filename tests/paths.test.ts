@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBibFile, missingNoteFile, noteStylePath, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, insideVault, withExtension, within } from '../src/core/paths';
+import { isBibFile, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, insideVault, withExtension, within } from '../src/core/paths';
 
 describe('expandHome', () => {
 	it('reads ~ as the home folder, and nothing else', () => {
@@ -103,20 +103,6 @@ describe('withExtension', () => {
 	it('leaves a name that ends in it, in any case', () => {
 		expect(withExtension('/out/Chapter.docx', 'docx')).toBe('/out/Chapter.docx');
 		expect(withExtension('/out/Chapter.PDF', 'pdf')).toBe('/out/Chapter.PDF');
-	});
-});
-
-describe('noteStylePath', () => {
-	it('looks a bare name up among Zotero’s styles, and a path up from the vault', () => {
-		expect(noteStylePath('apa', '/v', '/home/ann')).toBe('/home/ann/Zotero/styles/apa.csl');
-		expect(noteStylePath('Styles/journal.csl', '/v', '/home/ann')).toBe('/v/Styles/journal.csl');
-		expect(noteStylePath('~/styles/j.csl', '/v', '/home/ann')).toBe('/home/ann/styles/j.csl');
-	});
-});
-
-describe('missingNoteFile', () => {
-	it('names the property, the file and the setting that takes over without it', () => {
-		expect(missingNoteFile('csl', '/v/x.csl', 'Citation style')).toBe("This note's csl property asks for a citation style at /v/x.csl, and there's no file there. Fix the property, or take it out to use the Citation style setting.");
 	});
 });
 

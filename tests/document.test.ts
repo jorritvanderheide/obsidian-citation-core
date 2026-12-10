@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styleTitle, explainPandocError, noteOverrides, pandocFailure, pdfEngineIn, choosePdfEngine, type Run } from '../src/core/document';
+import { documentMetadata, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, styleTitle, explainPandocError, pandocFailure, pdfEngineIn, type Run } from '../src/core/document';
 
 describe('documentMetadata', () => {
 	it('takes the title from the heading first, then the property, then the name', () => {
@@ -30,31 +30,6 @@ describe('pdfEngineIn', () => {
 		expect(pdfEngineIn(['--pdf-engine', 'C:\\TeX\\bin\\LuaLaTeX.exe'])).toBe('lualatex');
 		expect(pdfEngineIn(['--pdf-engine=xelatex', '--pdf-engine=/opt/typst'])).toBe('typst');
 		expect(pdfEngineIn(['--toc'])).toBeNull();
-	});
-});
-
-describe('choosePdfEngine', () => {
-	const on = (...names: string[]) => (name: string) => (names.includes(name) ? `/bin/${name}` : null);
-
-	it('takes xelatex, then typst, then says there is none', () => {
-		expect(choosePdfEngine([], on('xelatex', 'typst'))).toEqual({ kind: 'found', engine: 'xelatex' });
-		expect(choosePdfEngine([], on('typst'))).toEqual({ kind: 'found', engine: 'typst' });
-		expect(choosePdfEngine([], on())).toEqual({ kind: 'none' });
-	});
-
-	it('leaves it to an engine of yours, found or not', () => {
-		expect(choosePdfEngine(['--pdf-engine=lualatex'], on())).toEqual({ kind: 'yours' });
-	});
-});
-
-describe('noteOverrides', () => {
-	it('reads a note’s own style and Word template', () => {
-		expect(noteOverrides({ csl: ' ieee ', 'reference-doc': 'Templates/journal.docx', title: 'T' })).toEqual({ csl: 'ieee', referenceDoc: 'Templates/journal.docx' });
-	});
-
-	it('reads null for what a note leaves out, leaves empty, or gives as anything but text', () => {
-		expect(noteOverrides({ csl: '', 'reference-doc': ['a.docx'] })).toEqual({ csl: null, referenceDoc: null });
-		expect(noteOverrides(null)).toEqual({ csl: null, referenceDoc: null });
 	});
 });
 
@@ -121,66 +96,6 @@ describe('lineBreaks', () => {
 	it('breaks lines unless strict line breaks are on, which by default they are not', () => {
 		expect([null, {}, { strictLineBreaks: false }, 'broken'].map(lineBreaks)).toEqual([true, true, true, true]);
 		expect(lineBreaks({ strictLineBreaks: true })).toBe(false);
-	});
-});
-
-describe('splitArgs', () => {
-	it('splits at spaces, keeping a quoted value together', () => {
-		expect(splitArgs(' --toc  -V "geometry:margin=2.5cm" -M \'title=A B\' ', '/home/a')).toEqual(['--toc', '-V', 'geometry:margin=2.5cm', '-M', 'title=A B']);
-		expect(splitArgs('', '/home/a')).toEqual([]);
-		expect(splitArgs('-M title=""', '/home/a')).toEqual(['-M', 'title=']);
-	});
-
-	it('reads ~ at the start of a path as the home folder, and a backslash as itself', () => {
-		expect(splitArgs('--lua-filter=~/f.lua --filter ~/bin/x --csl=C:\\s\\apa.csl a~b', '/home/a')).toEqual([
-			'--lua-filter=/home/a/f.lua',
-			'--filter',
-			'/home/a/bin/x',
-			'--csl=C:\\s\\apa.csl',
-			'a~b',
-		]);
-	});
-});
-
-describe('refused', () => {
-	it('refuses what Due Credit decides, with or without a value attached', () => {
-		for (const arg of ['-o', '-oout.docx', '--output=x.docx', '-f', '-fmarkdown', '--from=gfm', '--read', '-t', '-tdocx', '--to=html', '-w', '-d', '--defaults=x.yaml', '--extract-media=m', '--log=l.json', '--help', '-v', '--list-extensions=markdown', '--dump-args', '-D']) {
-			expect(refused(['--toc', arg])?.arg).toBe(arg);
-		}
-	});
-
-	it('passes on everything else, including options that only look alike', () => {
-		expect(refused(['--toc', '--toc-depth=2', '-V', 'x=1', '-N', '--number-sections', '--filter', 'pandoc-crossref', '--pdf-engine=lualatex', '--top-level-division=chapter', '-M', 'lang=nl'])).toBeNull();
-	});
-
-	it('says why', () => {
-		expect(refused(['-o', 'x'])?.why).toContain('save dialog');
-	});
-
-	// Pandoc takes a long option by any prefix that names only it, and reads
-	// short options run together, `-sd x.yaml`, as each of them.
-	it('refuses an option shortened, or bundled after a flag', () => {
-		for (const arg of ['--extr=m', '--ou=x.docx', '--defa=x.yaml', '--outp', '-sd', '-sdx.yaml', '-Nd', '-Cso', '-psto', '-sr']) {
-			expect(refused([arg])?.arg).toBe(arg);
-		}
-	});
-
-	it('reads the rest of a bundle after an option that takes a value as that value', () => {
-		expect(refused(['-Mdate=2024', '-Vdocumentclass=book', '-Lfilter-to.lua', '-T', 'dot', '-Ffoo'])).toBeNull();
-	});
-
-	// Options for the runtime pandoc runs on, like +RTS -N4 for speed, go through:
-	// refusing them would stop exports that worked, and the ones that write a file
-	// do no more than a --lua-filter of yours could.
-	it('passes on options for the runtime pandoc runs on', () => {
-		expect(refused(['+RTS', '-N4', '-RTS'])).toBeNull();
-	});
-});
-
-describe('inputFiles', () => {
-	it('reads the files after the output, and not standard input', () => {
-		expect(inputFiles('-\n-\n')).toEqual([]);
-		expect(inputFiles('-\nnotes.md\n')).toEqual(['notes.md']);
 	});
 });
 
