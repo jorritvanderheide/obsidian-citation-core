@@ -81,8 +81,8 @@ nix flake check # all three, against the pinned pandoc
 ```
 
 `tests/pandoc.test.ts` runs the filters and the pipeline through a real pandoc,
-and skips what it can't run: everything without pandoc, and the PDF tests
-without xelatex, and the typst test without typst.
+and skips everything without pandoc. A PDF's tests are Due Credit's, with its
+formats.
 
 Citeproc's output changes between pandoc versions, so the expected results are
 for one version, 3.13 (`TESTED_PANDOC`). This flake pins the same one as

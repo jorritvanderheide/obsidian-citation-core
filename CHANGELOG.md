@@ -74,9 +74,14 @@ Each version is a tag, and a plugin pins only a tagged commit.
 - **What only Due Credit decides moved to Due Credit:** `splitArgs`, `refused`
   and `inputFiles` (the guard on its Pandoc arguments), `choosePdfEngine`,
   `noteOverrides`, `noteStylePath` and `missingNoteFile`. The core keeps the
-  rules every plugin shares. Due Credit's formats, `pandocArgs` and the PDF
-  look, stay here for now: the core's tests of how a note reads run through
-  them.
+  rules every plugin shares.
+- **Due Credit's formats moved to Due Credit too:** `pandocArgs`, `FORMATS`,
+  `Format`, `Run`, `pdfEngineIn` and the look of a PDF. A plugin builds its
+  own arguments from `readingArgs`, how every run reads a note, and
+  `citingArgs`, citeproc and what runs after it, with its own format in
+  between. `checkArgs` passes your arguments on as they are, without taking
+  out `--natbib` and `--biblatex`: that was for Due Credit's old LaTeX
+  export, and Due Credit does it now.
 - `bibliographiesIn` and `inFolder` are gone: nothing used them once the
   check became pandoc's and the papers folder went.
 - A check report that isn't the filter's, or none at all, is called a bug

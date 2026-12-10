@@ -10,8 +10,8 @@ export { prepare, type Linked, type Options, type Prepared, type Vault } from '.
 export { splitFrontmatter, type Unshown, type UnshownKind } from './core/markdown';
 export { lineBreaks, noteStyle } from './core/document';
 
-// What cites, and the check before a run.
-export { checkArgs } from './core/document';
+// What cites, and the check before a run; how every run reads a note and formats its citations.
+export { checkArgs, citingArgs, readingArgs, type Reading } from './core/document';
 export { keyPropertyStatus, lostCitations, nearKey, propertyKey, type Lost, type LostReport } from './core/citations';
 
 // Writing a citation, and the works to pick one from.
@@ -25,8 +25,6 @@ export { expandHome, insideVault, isBibFile, missingBibliography, missingStyle, 
 export { installedStyles, type Style } from './styles';
 export { obsidianVault, type VaultApp } from './vault';
 
-// Due Credit's formats, still here while the core's tests read through them.
-export { FORMATS, pandocArgs, pdfEngineIn, type Format, type Run } from './core/document';
 
 // In the Open's posts and Take the Floor's slides, until each takes its own.
 export { postArgs, postProperties, readReferences, type Post, type PostProperties, type PostRun, type Reference, type SlideRun, slideArgs } from './core/document';

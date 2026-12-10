@@ -8,7 +8,7 @@ import { TESTED_PANDOC } from '../src/core/installed';
 import { bibEntries } from '../src/core/bibliography';
 import { lostCitations, nearKey, readLostReport, reportIn } from '../src/core/citations';
 import { citationLink } from '../src/core/writing';
-import { checkArgs, withCitationKeys, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, slideArgs } from '../src/core/document';
+import { checkArgs, citingArgs, readingArgs, withCitationKeys, MARKDOWN_TEMPLATE, postArgs, readReferences, slideArgs, type Reading } from '../src/core/document';
 import { footnotes, wikilinked } from '../src/core/markdown';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
@@ -29,7 +29,6 @@ const obsidian = join(process.cwd(), 'pandoc', 'obsidian.lua');
 const filter = join(process.cwd(), 'pandoc', 'wikilink-citations.lua');
 const afterCiteproc = join(process.cwd(), 'pandoc', 'after-citeproc.lua');
 const template = join(dir, 'markdown.template');
-const fonts = join(process.cwd(), 'fonts');
 writeFileSync(template, MARKDOWN_TEMPLATE);
 const metadata = join(dir, 'metadata.json');
 writeFileSync(metadata, '{}');
@@ -54,10 +53,20 @@ describe.skipIf(!installed() || process.env.PANDOC_OTHER_VERSION === '1')('the p
 	});
 });
 
+/**
+ * A Markdown export's arguments, built as Due Credit builds them, or LaTeX's,
+ * the language a PDF is written in: the note read as every run reads it, the
+ * format, your arguments, then citeproc.
+ */
+function exportArgs(to: 'md' | 'latex', run: Reading & { afterCiteproc: string; csl: string | null; template: string; extra: string[]; output: string }): string[] {
+	const format = to === 'md' ? ['--to=markdown+mark-bracketed_spans-fenced_divs-native_divs-native_spans-raw_html-raw_attribute-header_attributes', '--standalone', `--template=${run.template}`, '--shift-heading-level-by=1'] : ['--to=latex'];
+	return [...readingArgs(run), ...format, ...run.extra, ...citingArgs(run), `--output=${run.output}`];
+}
+
 /** The body of a one-paragraph note, cited and rendered to plain text. */
 function cite(markdown: string): string {
 	const output = join(dir, 'out.md');
-	const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+	const args = exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output });
 	execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain', '--wrap=none'], { input: markdown });
 	return readFileSync(output, 'utf8').split('\n')[0] ?? '';
 }
@@ -375,7 +384,7 @@ describe.skipIf(!installed())('a bibliography with a byte order mark', () => {
 		const marked = join(dir, 'marked.bib');
 		writeFileSync(marked, '\uFEFF@article{c,\n  author = {C, Cy},\n  title = {Third},\n  year = {2023}\n}\n');
 		const output = join(dir, 'marked.txt');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: marked, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: marked, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain'], { input: '[[c]]\n' });
 		expect(readFileSync(output, 'utf8')).toContain('(C 2023)');
 	});
@@ -384,7 +393,7 @@ describe.skipIf(!installed())('a bibliography with a byte order mark', () => {
 /** A note's body, exported as Markdown with the plugin's arguments. */
 function markdown(input: string): string {
 	const output = join(dir, 'export.md');
-	execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
+	execFileSync('pandoc', exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output }), { input });
 	return readFileSync(output, 'utf8');
 }
 
@@ -404,7 +413,7 @@ describe.skipIf(!installed())('obsidian.lua', () => {
 
 	it('makes an image with an italic line under it a figure, with that caption, in every format but Markdown', () => {
 		const output = join(dir, 'figure.html');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=') && !arg.startsWith('--template=')), '--to=html'], { input: '![Wooden bed](bed.png)\n*A raised bed in March.*\n' });
 		expect(readFileSync(output, 'utf8')).toContain('<figure>\n<img src="bed.png" alt="Wooden bed" />\n<figcaption>A raised bed in March.</figcaption>\n</figure>');
 	});
@@ -421,7 +430,7 @@ describe.skipIf(!installed())('obsidian.lua', () => {
 
 	it('keeps the line break before the caption in a Markdown export, as Obsidian has it with strict line breaks off', () => {
 		const output = join(dir, 'caption.md');
-		execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: true, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: '![Wooden bed](bed.png)\n*A raised bed.*\n' });
+		execFileSync('pandoc', exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: true, extra: [], resourcePath: dir, output }), { input: '![Wooden bed](bed.png)\n*A raised bed.*\n' });
 		expect(readFileSync(output, 'utf8')).toBe('![Wooden bed](bed.png)\\\n*A raised bed.*\n');
 	});
 
@@ -445,7 +454,7 @@ describe.skipIf(!installed())('a list', () => {
 describe.skipIf(!installed())('a line break', () => {
 	it('is kept where Obsidian shows one, in a paragraph and a list item', () => {
 		const output = join(dir, 'breaks.md');
-		execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: true, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: 'line one\nline two\n\n- item\n  continued\n' });
+		execFileSync('pandoc', exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: true, extra: [], resourcePath: dir, output }), { input: 'line one\nline two\n\n- item\n  continued\n' });
 		expect(readFileSync(output, 'utf8')).toBe('line one\\\nline two\n\n- item\\\n  continued\n');
 	});
 });
@@ -455,7 +464,7 @@ describe.skipIf(!installed())('a line break', () => {
 /** What a note gives the LaTeX of a PDF: the PDF's arguments, written out as LaTeX. */
 function latexOf(input: string, name: string): string {
 	const output = join(dir, `${name}.tex`);
-	execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
+	execFileSync('pandoc', exportArgs('latex', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output }), { input });
 	return readFileSync(output, 'utf8');
 }
 
@@ -473,7 +482,7 @@ describe.skipIf(!installed())('a backslash', () => {
 describe.skipIf(!installed())('a highlight', () => {
 	const exported = (format: 'md') => {
 		const output = join(dir, `marked.${format}`);
-		execFileSync('pandoc', pandocArgs(format, { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: 'Some ==marked== text.\n' });
+		execFileSync('pandoc', exportArgs(format, { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output }), { input: 'Some ==marked== text.\n' });
 		return readFileSync(output, 'utf8');
 	};
 
@@ -483,57 +492,10 @@ describe.skipIf(!installed())('a highlight', () => {
 
 });
 
-describe.skipIf(!installed())('a Word template', () => {
-	it('is taken for a Word export', () => {
-		const reference = join(dir, 'reference.docx');
-		execFileSync('pandoc', ['-o', reference, '--print-default-data-file', 'reference.docx']);
-		const output = join(dir, 'templated.docx');
-		execFileSync('pandoc', pandocArgs('docx', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: reference, extra: [], resourcePath: dir, output }), { input: 'As shown [[a]].\n' });
-		expect(readFileSync(output).subarray(0, 2).toString()).toBe('PK');
-	});
-});
-
-describe.skipIf(!installed() || !installed('typst'))('a PDF through typst', () => {
-	it('comes out, citations and all, in Open Sans', () => {
-		const output = join(dir, 'typst.pdf');
-		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], pdfEngine: 'typst', resourcePath: dir, output }), { input: 'As [[a]] shows, *italic* and **bold**.\n' });
-		const pdf = readFileSync(output);
-		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
-		expect(pdf.toString('latin1')).toMatch(/OpenSans/);
-	});
-});
-
-describe.skipIf(!installed() || !installed('xelatex'))('a PDF', () => {
-	/** The fonts a PDF embeds, which it names when uncompressed. */
-	const embedded = (extra: string[]) => {
-		const output = join(dir, 'set.pdf');
-		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [...extra, '--pdf-engine-opt=-output-driver=xdvipdfmx -z0'], resourcePath: dir, output }), { input: 'Plain, *italic*, **bold** and ***both***.\n', stdio: ['pipe', 'pipe', 'ignore'] });
-		return [...readFileSync(output, 'latin1').matchAll(/\/FontName\s*\/[A-Z]{6}\+([\w-]+)/g)].map((match) => match[1]).sort();
-	};
-
-	it('is set in the bundled Open Sans', () => {
-		expect(embedded([])).toEqual(['OpenSans-Bold', 'OpenSans-BoldItalic', 'OpenSans-Italic', 'OpenSans-Regular']);
-	}, 60000);
-
-	it('is set in a font of yours instead', () => {
-		expect(embedded(['-V', 'mainfont=lmroman10-regular.otf'])).toEqual(['LMRoman10-Regular']);
-	}, 60000);
-
-	// Pandoc loads footnotehyper for a table, which reads how footnotes are set.
-	it('has left-aligned footnotes, in a table too, under any class', () => {
-		const output = join(dir, 'footnotes.pdf');
-		for (const documentclass of ['article', 'scrartcl']) {
-			const args = pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: ['-V', `documentclass=${documentclass}`], resourcePath: dir, output });
-			execFileSync('pandoc', args, { input: 'Text.[^1]\n\n| a | b |\n|---|---|\n| cell[^2] | x |\n\n[^1]: A note.\n\n[^2]: In a table.\n', stdio: ['pipe', 'pipe', 'ignore'] });
-			expect(readFileSync(output).subarray(0, 4).toString()).toBe('%PDF');
-		}
-	}, 60000);
-});
-
 describe.skipIf(!installed())('a markdown link', () => {
 	it('to a heading by its pandoc ID stays a link', () => {
 		const output = join(dir, 'anchor.md');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', args, { input: '# Intro {#intro}\n\n[back](#intro)\n' });
 		expect(readFileSync(output, 'utf8')).toContain('[back](#intro)');
 	});
@@ -550,7 +512,7 @@ describe.skipIf(!installed())('a markdown link', () => {
 describe.skipIf(!installed())('a table', () => {
 	it('reads a citation whose pipe the cell escaped', () => {
 		const output = join(dir, 'table.md');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output });
 		const table = '| x | y |\n|---|---|\n| [[a\\|a, p. 4]] | [[a#p. 5\\|a]] |\n| [[b\\|Bob, p. 6]] | [[My idea\\|this idea]] |\n';
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain'], { input: table });
 		const exported = readFileSync(output, 'utf8');
@@ -573,7 +535,7 @@ describe.skipIf(!installed())('footnotes', () => {
 	/** A note with its footnotes, under a style or pandoc's author-date, as plain text. */
 	const noted = (input: string, csl: string | null) => {
 		const output = join(dir, 'noted.txt');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl, hardLineBreaks: false, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain', '--wrap=none'], { input });
 		return readFileSync(output, 'utf8').trim();
 	};
@@ -619,14 +581,14 @@ describe.skipIf(!installed())('a note, end to end', () => {
 			parseYaml: () => ({ title: 'Old title', tags: ['private'] }),
 		};
 		const { markdown: input, metadata, citationKeys: keys } = prepare(note, vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
-		const files = { obsidian, filter, afterCiteproc, template, fonts, metadata: join(dir, 'note.json'), bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output: join(dir, 'note.md') };
+		const files = { obsidian, filter, afterCiteproc, template, metadata: join(dir, 'note.json'), bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output: join(dir, 'note.md') };
 		writeFileSync(files.metadata, JSON.stringify(withCitationKeys(metadata, keys)));
 
-		execFileSync('pandoc', pandocArgs('md', files), { input });
+		execFileSync('pandoc', exportArgs('md', files), { input });
 		const exported = readFileSync(files.output, 'utf8');
 		// A block between `---` lines in the body is text, as Obsidian shows it, and no metadata.
 		expect(exported).toMatch(/^#+ TODO: ask supervisor$/m);
-		const json = execFileSync('pandoc', [...pandocArgs('md', files).filter((arg) => !/^--(to|output|standalone|template|shift)/.test(arg)), '--to=json'], { input });
+		const json = execFileSync('pandoc', [...exportArgs('md', files).filter((arg) => !/^--(to|output|standalone|template|shift)/.test(arg)), '--to=json'], { input });
 		const meta = (JSON.parse(json.toString()) as { meta: object }).meta;
 		expect(meta).not.toHaveProperty('TODO');
 		// Nor the paths citeproc needed, which the Word writer would keep as properties.

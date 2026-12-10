@@ -98,11 +98,11 @@ for exactly that.
 
 ## What pandoc is told
 
-`pandocArgs` in `core/document.ts` reads the note as pandoc's markdown with
-Obsidian's habits switched on (wikilinks with a title after the pipe,
-highlights, lists without a blank line before them, hard line breaks unless
-strict line breaks are on) and pandoc's own table syntaxes and blank-line rules
-switched off, because Obsidian doesn't have them.
+`readingArgs` in `core/document.ts`, which every run starts with, reads the
+note as pandoc's markdown with Obsidian's habits switched on (wikilinks with a
+title after the pipe, highlights, lists without a blank line before them, hard
+line breaks unless strict line breaks are on) and pandoc's own table syntaxes
+and blank-line rules switched off, because Obsidian doesn't have them.
 
 Raw TeX is off as well. Obsidian shows a backslash before a word as it is,
 `\slash` and `C:\path`, and pandoc read those as LaTeX commands and left them

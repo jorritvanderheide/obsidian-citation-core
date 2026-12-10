@@ -19,7 +19,7 @@ import { execFileSync } from 'child_process';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { pandocArgs } from '../src/core/document';
+import { readingArgs } from '../src/core/document';
 import { segments, splitFrontmatter, stripComments } from '../src/core/markdown';
 
 type Node = { t: string; c?: unknown };
@@ -37,8 +37,8 @@ function parse(from: string, text: string): Node[] {
 	return (JSON.parse(execFileSync('pandoc', [`--from=${from}`, '--to=json'], { input: text }).toString()) as { blocks: Node[] }).blocks;
 }
 
-/** The export's reader, from `pandocArgs`, so the two cannot drift apart. */
-const OURS = pandocArgs('md', { obsidian: '', filter: '', afterCiteproc: '', template: '', fonts: '', metadata: '', bibliography: null, csl: null, resourcePath: '', hardLineBreaks: false, referenceDoc: null, extra: [], output: '' })[0]!.slice('--from='.length);
+/** The reader every run uses, from `readingArgs`, so the two cannot drift apart. */
+const OURS = readingArgs({ obsidian: '', filter: '', metadata: '', bibliography: null, resourcePath: '', hardLineBreaks: false })[0]!.slice('--from='.length);
 const COMMONMARK = 'commonmark_x+wikilinks_title_after_pipe';
 
 /** Words, roughly, for saying where a difference is. */
