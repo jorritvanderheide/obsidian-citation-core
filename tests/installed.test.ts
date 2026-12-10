@@ -59,6 +59,15 @@ describe('findOnPath', () => {
 
 	it('is null without it, or without a PATH', () => {
 		expect(findOnPath('pandoc', { PATH: '/bin' }, posix, () => false)).toBeNull();
+	});
+
+	it('looks where macOS installs programs, after the PATH, which an app from the Dock lacks', () => {
+		const files = new Set(['/opt/homebrew/bin/pandoc', '/Library/TeX/texbin/xelatex', '/usr/bin/pandoc']);
+		const exists = (file: string) => files.has(file);
+		expect(findOnPath('pandoc', { PATH: '/usr/bin:/bin' }, posix, exists, 'darwin')).toBe('/usr/bin/pandoc');
+		expect(findOnPath('pandoc', { PATH: '/bin' }, posix, exists, 'darwin')).toBe('/opt/homebrew/bin/pandoc');
+		expect(findOnPath('xelatex', { PATH: '/bin' }, posix, exists, 'darwin')).toBe('/Library/TeX/texbin/xelatex');
+		expect(findOnPath('pandoc', { PATH: '/bin' }, posix, exists, 'linux')).toBeNull();
 		expect(findOnPath('pandoc', {}, posix, () => true)).toBeNull();
 	});
 

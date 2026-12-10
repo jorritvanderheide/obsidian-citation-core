@@ -2,7 +2,8 @@
 import { execFile, spawn } from 'child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { existsSync } from 'fs';
+import path, { join } from 'path';
 import afterCiteproc from '../pandoc/after-citeproc.lua';
 import obsidian from '../pandoc/obsidian.lua';
 import postReferences from '../pandoc/post-references.lua';
@@ -14,7 +15,7 @@ import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
 import { readLostReport, type LostReport } from './core/citations';
 import { MARKDOWN_TEMPLATE, pandocFailure } from './core/document';
-import { oldPandoc, pandocAge, pandocExecutable, tooOldPandoc } from './core/installed';
+import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, tooOldPandoc } from './core/installed';
 
 /** A failure already written as a sentence for the person reading it. */
 export class ExportError extends Error {}
@@ -124,13 +125,14 @@ export function installedVersion(executable: string, cwd: string, settings = SET
 }
 
 /**
- * What to say when there's no pandoc at `executable`: how to install it, when
- * it's the default and pandoc isn't installed, or to check the path you set.
+ * What to say when there's no pandoc at `executable`: where to find it, when
+ * it's the default and none was found, or to check the path you set. It
+ * doesn't say pandoc isn't installed: an app can miss a pandoc that is.
  */
 const missingPandoc = (executable: string, settings: string) =>
 	new ExportError(
-		executable === 'pandoc'
-			? `This needs pandoc, and it isn't installed. Install it from pandoc.org/installing, then restart Obsidian. On a computer where you can't install programs, download pandoc's zip file, unpack it, and set the full path to pandoc in ${settings}.`
+		executable === DEFAULT_PANDOC
+			? `Couldn't find pandoc. If you installed it, set the full path to it in ${settings}. If not, install it from pandoc.org/installing and restart Obsidian. On a computer where you can't install programs, download pandoc's zip file, unpack it, and set the full path to the pandoc program in it.`
 			: `Couldn't find pandoc at "${executable}". Check the path in ${settings}, or set it back to "pandoc".`,
 	);
 
@@ -178,7 +180,10 @@ const noticed = new Set<string>();
  * path is set, for the messages.
  */
 export async function pandocFor(setting: string, vault: string, settings = SETTINGS): Promise<Pandoc> {
-	const executable = pandocExecutable(setting);
+	const named = pandocExecutable(setting);
+	// The default is found where a shell would find it, and where macOS's
+	// installers put it, which an app from the Dock doesn't see.
+	const executable = named === DEFAULT_PANDOC ? (findOnPath(DEFAULT_PANDOC, process.env, path, existsSync, process.platform) ?? DEFAULT_PANDOC) : named;
 	const pandoc = installedPandoc(executable, vault, settings);
 	const age = pandocAge(await installedVersion(executable, vault, settings));
 	if (age.kind === 'too old') throw new ExportError(tooOldPandoc(age.version, settings));

@@ -6,6 +6,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- On macOS, pandoc, xelatex and typst are found where the installers put them,
+  `/usr/local/bin`, `/opt/homebrew/bin` and `/Library/TeX/texbin`, which an app
+  started from the Dock doesn't have on its PATH (`findOnPath` takes the
+  platform). Without one, the message says pandoc couldn't be found, and how
+  to set its path, where it said pandoc isn't installed.
 - A word with `#` inside a link stays as written: `[[marsh2024 #p. 12]]`
   lost its `#` to the tags being taken out, and cited nothing.
 - An embedded note can go in with the note. When a plugin gives the vault a

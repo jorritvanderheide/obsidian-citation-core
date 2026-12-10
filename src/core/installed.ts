@@ -58,19 +58,29 @@ export function oldPandoc(version: string): string {
 /** The **Pandoc** setting's default: the pandoc on the PATH. */
 export const DEFAULT_PANDOC = 'pandoc';
 
-/** The pandoc the **Pandoc** setting names: a path as given, trimmed, or the one on the PATH when it's empty. */
+/** The pandoc the **Pandoc** setting names: a path as given, trimmed, or `pandoc`, to find, when it's empty. */
 export function pandocExecutable(setting: string): string {
 	return setting.trim() || DEFAULT_PANDOC;
 }
 
 /**
- * Where a program called `name` is on the PATH, as a shell finds it, or null.
- * Windows also tries the PATHEXT extensions. `exists` says whether a file is
- * there.
+ * Where macOS puts programs that an app started from the Dock doesn't see on
+ * its PATH: pandoc's installer and Homebrew on Intel, Homebrew on Apple
+ * silicon, and MacTeX's xelatex. A shell sees them, so a Mac user who has
+ * installed pandoc would otherwise be told it isn't there.
  */
-export function findOnPath(name: string, env: Record<string, string | undefined>, path: PlatformPath, exists: (file: string) => boolean): string | null {
+const MAC_FOLDERS = ['/usr/local/bin', '/opt/homebrew/bin', '/Library/TeX/texbin'];
+
+/**
+ * Where a program called `name` is, as a shell finds it on the PATH, or null.
+ * Windows also tries the PATHEXT extensions, and macOS (`platform` is
+ * `darwin`) the folders its installers use after the PATH. `exists` says
+ * whether a file is there.
+ */
+export function findOnPath(name: string, env: Record<string, string | undefined>, path: PlatformPath, exists: (file: string) => boolean, platform = ''): string | null {
 	const windows = path.sep === '\\';
 	const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter((dir) => dir !== '');
+	if (platform === 'darwin') dirs.push(...MAC_FOLDERS.filter((dir) => !dirs.includes(dir)));
 	const extensions = windows ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').map((ext) => ext.toLowerCase())] : [''];
 	for (const dir of dirs) {
 		for (const ext of extensions) {
