@@ -15,11 +15,19 @@ export function linkpathOf(target: string): string {
 	return target.replace(/[#^].*$/, '').replace(/\\$/, '');
 }
 
+/** A note's properties as a record, or none for what isn't one. */
+export function propertiesOf(frontmatter: unknown): Record<string, unknown> {
+	return frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {};
+}
+
+/** A property's value as text, trimmed, or null when it's empty or isn't text. */
+export function textOf(value: unknown): string | null {
+	return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
 /** A note's citation key, from the named frontmatter property, or null when it has none. */
 export function propertyKey(frontmatter: unknown, property: string): string | null {
-	if (frontmatter === null || typeof frontmatter !== 'object') return null;
-	const value = (frontmatter as Record<string, unknown>)[property];
-	return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+	return textOf(propertiesOf(frontmatter)[property]);
 }
 
 /** What the filter reports: each wikilink it turned into words, by its linkpath and the key it was read as, and every key it read. */

@@ -1,5 +1,7 @@
 // What pandoc is asked to make: the document's metadata and the command line.
 
+import { propertiesOf, textOf } from './citations';
+
 export type Format = 'docx' | 'pdf' | 'md';
 
 export const FORMATS: Record<Format, { name: string; extension: string }> = {
@@ -28,7 +30,7 @@ const DOCUMENT_KEYS = ['subtitle', 'author', 'date', 'abstract', 'keywords', 'la
  * language.
  */
 export function documentMetadata(frontmatter: unknown, heading: string | null, name: string, noteStyle: boolean): Record<string, unknown> {
-	const properties = frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {};
+	const properties = propertiesOf(frontmatter);
 	const property = typeof properties.title === 'string' ? properties.title.trim() : '';
 
 	const metadata: Record<string, unknown> = {
@@ -207,7 +209,7 @@ export function withCitationKeys(metadata: Record<string, unknown>, citationKeys
  * (`reportIn`). No citeproc.
  */
 export function checkArgs(run: Reading & Pick<Run, 'extra'> & { output: string }): string[] {
-	return [...reading(run), ...run.extra.filter((arg) => !CITATION_COMMANDS.includes(arg)), '--metadata=citation-report=true', '--to=json', `--output=${run.output}`];
+	return [...reading(run), ...withoutCitationCommands(run.extra), '--metadata=citation-report=true', '--to=json', `--output=${run.output}`];
 }
 
 /**
@@ -249,7 +251,7 @@ export function pandocArgs(format: Format, run: Run): string[] {
 	// LaTeX's citation commands, left from the LaTeX export in someone's
 	// arguments: citations are rendered with citeproc, and a PDF would stop at
 	// a bibliography its LaTeX never had.
-	args.push(...run.extra.filter((arg) => !CITATION_COMMANDS.includes(arg)));
+	args.push(...withoutCitationCommands(run.extra));
 
 	// Citeproc needs the paths, and the file never does: the Word writer would
 	// keep them as properties, user name and all.
@@ -264,6 +266,11 @@ const RAGGED_FOOTNOTES = '\\makeatletter\\AtBeginDocument{\\let\\dc@makefntext\\
 
 /** The options that chose LaTeX's citation commands, for the LaTeX export there was. */
 const CITATION_COMMANDS = ['--natbib', '--biblatex'];
+
+/** Your arguments without those, left from the LaTeX export in someone's settings: citeproc renders citations now. */
+function withoutCitationCommands(extra: string[]): string[] {
+	return extra.filter((arg) => !CITATION_COMMANDS.includes(arg));
+}
 
 /** The PDF engines that are LaTeX, which the LaTeX lines in `latexLook` are for. */
 const LATEX_ENGINES = new Set(['xelatex', 'lualatex', 'pdflatex', 'latexmk', 'tectonic']);
@@ -361,15 +368,14 @@ export interface PostProperties {
 
 /** The note's properties a post takes, from `POST_KEYS`. Anything else in the frontmatter stays in the vault. */
 export function postProperties(frontmatter: unknown): PostProperties {
-	const properties = frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {};
-	const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+	const properties = propertiesOf(frontmatter);
 	const categories = properties.categories;
 	return {
-		summary: text(properties.summary),
+		summary: textOf(properties.summary),
 		categories: (Array.isArray(categories) ? categories : typeof categories === 'string' ? [categories] : [])
 			.filter((each): each is string => typeof each === 'string' && each.trim() !== '')
 			.map((each) => each.trim()),
-		slug: text(properties.slug),
+		slug: textOf(properties.slug),
 	};
 }
 

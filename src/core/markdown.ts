@@ -908,7 +908,10 @@ export function wikilinks(text: string): { target: string; words: string }[] {
 }
 
 /** Something in a note that a post doesn't show as Obsidian does, of one of these kinds. */
-export type UnshownKind = 'callout' | 'highlight' | 'width' | 'math' | 'mermaid' | 'embed' | 'plugin block' | 'link within';
+/** Every kind of thing a post won't show as Obsidian does, in the order they're listed. */
+const UNSHOWN_KINDS = ['callout', 'highlight', 'width', 'math', 'mermaid', 'embed', 'plugin block', 'link within'] as const;
+
+export type UnshownKind = (typeof UNSHOWN_KINDS)[number];
 
 export interface Unshown {
 	kind: UnshownKind;
@@ -916,7 +919,6 @@ export interface Unshown {
 	written: string[];
 }
 
-const UNSHOWN_ORDER: UnshownKind[] = ['callout', 'highlight', 'width', 'math', 'mermaid', 'embed', 'plugin block', 'link within'];
 // A callout's first line, from its marker, in any number of quotes.
 const CALLOUT = /^(?:[ \t]*>)+[ \t]*(\[![^\]\n]+\][+-]?.*?)[ \t]*$/gm;
 const HIGHLIGHT = /==(?=\S)(?:[^=\n]|=(?!=))*?\S==/g;
@@ -935,12 +937,13 @@ const WIDTH = /\|\s*\d+(?:x\d+)?\s*$/;
  *   which has neither. HTML keeps both.
  * - Math, and a Mermaid diagram, are shown as written, as code: a site draws
  *   neither.
- * - An embedded note, PDF or canvas is left out (`imageEmbeds`), and so is a
+ * - An embedded note, PDF or canvas is left out (`imageEmbeds`), unless
+ *   `goesIn` says it goes in, as a note the vault can read does, and so is a
  *   plugin's block (`dropPluginBlocks`).
  * - A link to a heading or a block in the note itself, `[[#Method]]`, is its
  *   words: a site gives its headings ids of its own.
  */
-export function unshown(text: string, post: Post): Unshown[] {
+export function unshown(text: string, post: Post, goesIn?: (target: string) => boolean): Unshown[] {
 	const found = new Map<UnshownKind, string[]>();
 	const add = (kind: UnshownKind, written: string) => {
 		const list = found.get(kind) ?? [];
@@ -968,12 +971,12 @@ export function unshown(text: string, post: Post): Unshown[] {
 			}
 			if (post === 'markdown') for (const match of part.matchAll(HIGHLIGHT)) add('highlight', match[0]);
 			for (const [embed, target = '', label = ''] of part.matchAll(EMBED)) {
-				if (!isImage(target)) add('embed', embed);
+				if (!isImage(target) && !goesIn?.(target)) add('embed', embed);
 				else if (post === 'markdown' && WIDTH.test(`|${label}`)) add('width', embed);
 			}
 			if (post === 'markdown') for (const [image, description = ''] of part.matchAll(MARKDOWN_IMAGE)) if (WIDTH.test(description)) add('width', image);
 			for (const [link, target = ''] of part.matchAll(LINK)) if (linkpathOf(target).trim() === '') add('link within', link);
 		});
 	}
-	return UNSHOWN_ORDER.filter((kind) => found.has(kind)).map((kind) => ({ kind, written: found.get(kind) ?? [] }));
+	return UNSHOWN_KINDS.filter((kind) => found.has(kind)).map((kind) => ({ kind, written: found.get(kind) ?? [] }));
 }

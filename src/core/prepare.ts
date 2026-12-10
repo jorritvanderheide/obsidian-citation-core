@@ -147,7 +147,7 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 		citationKeys,
 		linkOf,
 		unpublished: options.postOf ? unpublished(targets, resolve, propertyOf, options.postOf) : [],
-		unshown: options.post ? unshown(visible, options.post) : [],
+		unshown: options.post ? unshown(visible, options.post, vault.read ? (target) => embedded(linkpathOf(target).trim()) !== null : undefined) : [],
 	};
 }
 

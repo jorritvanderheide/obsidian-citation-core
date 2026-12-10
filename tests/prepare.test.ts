@@ -118,6 +118,12 @@ describe('a post', () => {
 		]);
 	});
 
+	it('lists an embed as left out only when it is, not a note the vault can read and puts in', () => {
+		const reading: Vault = { ...draftVault, read: (path) => (path === 'Notes/Draft.md' ? 'Draft text.\n' : null) };
+		expect(prepare('![[Draft]]\n\n![[paper.pdf]]\n', reading, post).unshown).toEqual([{ kind: 'embed', written: ['![[paper.pdf]]'] }]);
+		expect(prepare('![[Draft]]\n', draftVault, post).unshown).toEqual([{ kind: 'embed', written: ['![[Draft]]'] }]);
+	});
+
 	it('gives pandoc a post\'s metadata', () => {
 		expect(prepare('# Title\n\nText.', draftVault, post).metadata).toEqual({ title: 'Title' });
 	});

@@ -6,6 +6,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- For a post, `unshown` no longer lists an embedded note as left out when the
+  vault can read it and `prepare` puts it in (`unshown`'s `goesIn`).
 - `expandHome` reads `~\` as the home folder too, as Windows writes it:
   `~\Zotero\library.bib` was taken for a folder in the vault.
 - A Markdown embed of a file in the vault that isn't an image, `![](Notes.md)`

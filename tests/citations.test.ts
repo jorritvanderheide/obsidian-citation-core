@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyPropertyStatus, linkpathOf, lostCitations, type LinkKind, nearKey, propertyKey, readLostReport } from '../src/core/citations';
+import { keyPropertyStatus, linkpathOf, lostCitations, propertiesOf, textOf, type LinkKind, nearKey, propertyKey, readLostReport } from '../src/core/citations';
 
 describe('linkpathOf', () => {
 	it('drops a heading or block reference', () => {
@@ -86,5 +86,16 @@ describe('nearKey', () => {
 	it('picks the first in order of two as near, whatever the order given', () => {
 		expect(nearKey('ab', ['ac', 'aa'])).toBe('aa');
 		expect(nearKey('ab', ['aa', 'ac'])).toBe('aa');
+	});
+});
+
+describe('propertiesOf and textOf', () => {
+	it('read a note’s properties as a record, and a value as trimmed text', () => {
+		expect(propertiesOf({ a: 1 })).toEqual({ a: 1 });
+		expect(propertiesOf(null)).toEqual({});
+		expect(propertiesOf('x')).toEqual({});
+		expect(textOf(' apa ')).toBe('apa');
+		expect(textOf('  ')).toBeNull();
+		expect(textOf(['apa'])).toBeNull();
 	});
 });
