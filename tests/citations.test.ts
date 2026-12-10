@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibKeys, bibliographyKind, cslKeys, keyOf, keyPropertyStatus, linkpathOf, missingKeys, papersFolderStatus, propertyKey, referenceKeys, renameInAlias } from '../src/core/citations';
+import { bibKeys, bibliographyKind, cslKeys, keyOf, nearKey, keyPropertyStatus, linkpathOf, missingKeys, papersFolderStatus, propertyKey, referenceKeys, renameInAlias } from '../src/core/citations';
 
 describe('bibKeys', () => {
 	it('reads every entry type, and nothing inside a field', () => {
@@ -151,5 +151,25 @@ describe('referenceKeys', () => {
 		expect([...referenceKeys('a.bib', '@book{a, title={A}}')]).toEqual(['a']);
 		expect([...referenceKeys('a.json', '[{"id":"b"}]')]).toEqual(['b']);
 		expect(referenceKeys('a.yaml', '- id: c').size).toBe(0);
+	});
+});
+
+describe('nearKey', () => {
+	const keys = ['marsh2024a', 'marsh2023', 'okafor2019', 'Lee2020'];
+
+	it('finds the key a changed one most likely was', () => {
+		expect(nearKey('marsh2024', keys)).toBe('marsh2024a');
+		expect(nearKey('okafor2109', keys)).toBe('okafor2019');
+		expect(nearKey('lee2020', keys)).toBe('Lee2020');
+	});
+
+	it('finds none more than two edits away', () => {
+		expect(nearKey('smith2001', keys)).toBeNull();
+		expect(nearKey('mar', keys)).toBeNull();
+	});
+
+	it('picks the first in order of two as near, whatever the order given', () => {
+		expect(nearKey('ab', ['ac', 'aa'])).toBe('aa');
+		expect(nearKey('ab', ['aa', 'ac'])).toBe('aa');
 	});
 });

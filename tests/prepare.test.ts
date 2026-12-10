@@ -49,8 +49,12 @@ describe('prepare', () => {
 	});
 
 	it('lists a link to no note whose name the bibliography lacks, as the filter would read its key', () => {
-		const { missing } = prepare('[[new2025|see new2025, p. 4]] [[@later2026]] [[marsh2024]] [[Idea to write]]', vault, options);
-		expect(missing).toEqual({ papers: [], unresolved: ['Idea to write', 'later2026', 'new2025'], unpublished: [] });
+		const { missing } = prepare('[[new2025|see new2025, p. 4]] [[@later2026]] [[marsh2024]] [[Heidegger]]', vault, options);
+		expect(missing).toEqual({ papers: [], unresolved: ['Heidegger', 'later2026', 'new2025'], unpublished: [] });
+	});
+
+	it('lists no link to a note not written yet whose name has a space, which no key has', () => {
+		expect(prepare('[[Idea to write]] and [[Situated knowledge#Haraway]]', vault, options).missing.unresolved).toEqual([]);
 	});
 
 	it('lists no note of your own, nothing in a comment, and nothing without a bibliography', () => {

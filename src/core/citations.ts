@@ -143,6 +143,49 @@ export function missingKeys<T>(targets: T[], keyFor: (target: T) => string | nul
 }
 
 /**
+ * The key in the bibliography that a missing one most likely was, or null:
+ * the nearest by edits, two at most, ignoring case. A key Better BibTeX
+ * changed usually gained a letter, `marsh2024` that became `marsh2024a`, so
+ * of two as near, one that the missing key starts, or that starts it, comes
+ * first: `marsh2023` is as near, and another paper. Then the first in order,
+ * so the answer doesn't depend on the order of the bibliography.
+ */
+export function nearKey(key: string, keys: Iterable<string>): string | null {
+	const wanted = key.toLowerCase();
+	const rank = (candidate: string, distance: number) => {
+		const lower = candidate.toLowerCase();
+		return distance * 2 + (lower.startsWith(wanted) || wanted.startsWith(lower) ? 0 : 1);
+	};
+	let best: string | null = null;
+	let bestRank = Infinity;
+	for (const candidate of keys) {
+		if (Math.abs(candidate.length - wanted.length) > 2) continue;
+		const distance = edits(wanted, candidate.toLowerCase(), 2);
+		if (distance > 2) continue;
+		const ranked = rank(candidate, distance);
+		if (ranked < bestRank || (ranked === bestRank && best !== null && candidate < best)) {
+			best = candidate;
+			bestRank = ranked;
+		}
+	}
+	return best;
+}
+
+/** The edits that make `a` into `b`, or `max + 1` once there are more than `max`. */
+function edits(a: string, b: string, max: number): number {
+	let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+	for (let i = 1; i <= a.length; i++) {
+		const row = [i];
+		for (let j = 1; j <= b.length; j++) {
+			row.push(Math.min((previous[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1)));
+		}
+		if (Math.min(...row) > max) return max + 1;
+		previous = row;
+	}
+	return Math.min(previous[b.length] ?? max + 1, max + 1);
+}
+
+/**
  * What to say under the citation key property setting when no note in the
  * vault has that property, or null when one does. Without it a link to a
  * paper note cites only by the note's name, so the setting is likely to be

@@ -43,6 +43,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
   for in its `csl` and `reference-doc` properties, `noteStylePath` finds
   that style, and `missingNoteFile` says when either isn't there. Neither
   property goes along as metadata.
+- `prepare` no longer lists a link to no note whose name has a space in
+  `missing.unresolved`: no key has one, so it's a note not written yet.
+  `nearKey` finds the key a missing one most likely was.
 
 ## 0.6.0
 

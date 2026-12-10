@@ -131,7 +131,14 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 		options.keys ? missingKeys(targets, named, options.keys) : [];
 	const missing = {
 		papers: check(({ linkpath }) => keyFor(linkpath)),
-		unresolved: check(({ target, linkpath }) => (linkpath !== '' && vault.resolve(linkpath) === null ? keyOf(target, options.keys ?? undefined) : null)),
+		unresolved: check(({ target, linkpath }) => {
+			if (linkpath === '' || vault.resolve(linkpath) !== null) return null;
+			const key = keyOf(target, options.keys ?? undefined);
+			// A note not written yet, like [[Situated knowledge]]: no key has a
+			// space, so it was never meant as a citation, and listing it on
+			// every export teaches people to look past the list.
+			return /[ \t\n\v\f\r]/.test(key) ? null : key;
+		}),
 		unpublished: options.postOf ? unpublished(targets, resolve, keyFor, options.postOf) : [],
 	};
 
