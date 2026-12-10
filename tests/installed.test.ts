@@ -1,6 +1,14 @@
 import { posix, win32 } from 'path';
 import { describe, expect, it } from 'vitest';
-import { findOnPath, OLDEST_PANDOC, pandocAge, pandocExecutable, tooOldPandoc } from '../src/core/installed';
+import { findOnPath, OLDEST_PANDOC, pandocAge, pandocExecutable, pandocVersion, tooOldPandoc } from '../src/core/installed';
+
+describe('pandocVersion', () => {
+	it('reads the version pandoc prints first, and nothing from other output', () => {
+		expect(pandocVersion('pandoc 3.13\nFeatures: +server\n')).toBe('3.13');
+		expect(pandocVersion('pandoc.exe 3.6.4\n')).toBe('3.6.4');
+		expect(pandocVersion('something else')).toBe('');
+	});
+});
 
 describe('pandocExecutable', () => {
 	it('is the pandoc on the PATH by default, and a path as given, trimmed', () => {

@@ -15,7 +15,7 @@ import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
 import { readLostReport, type LostReport } from './core/citations';
 import { MARKDOWN_TEMPLATE, pandocFailure } from './core/document';
-import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, tooOldPandoc } from './core/installed';
+import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, pandocVersion, tooOldPandoc } from './core/installed';
 
 /** A failure already written as a sentence for the person reading it. */
 export class ExportError extends Error {}
@@ -98,6 +98,10 @@ export async function withFiles<T>(
 
 /** The pandoc you installed, to run. */
 export interface Pandoc {
+	/** The program that runs, as found or as the setting names it. */
+	readonly executable: string;
+	/** The version it says it is, like `3.13`, or empty when it says nothing that reads as one. */
+	readonly version: string;
 	/** Run pandoc on `input`, the note, on stdin. Resolves to what it warned about, if anything. */
 	run(args: string[], input: string): Promise<string>;
 	/** What pandoc makes of arguments: where it would write, then what it would read, from `--dump-args`. */
@@ -152,7 +156,7 @@ function unstarted(executable: string, settings: string, code: string): ExportEr
  * An installed pandoc, run in `cwd`, the vault. `settings` says where pandoc's
  * path is set, in the plugin that runs it, for the message when it isn't there.
  */
-export function installedPandoc(executable: string, cwd: string, settings = SETTINGS): Pandoc {
+export function installedPandoc(executable: string, cwd: string, settings = SETTINGS): Omit<Pandoc, 'executable' | 'version'> {
 	return {
 		dumpArgs: (args) =>
 			new Promise((resolve, reject) => {
@@ -195,8 +199,9 @@ export async function pandocFor(setting: string, vault: string, settings = SETTI
 	// The default is found where a shell would find it, and where macOS's
 	// installers put it, which an app from the Dock doesn't see.
 	const executable = named === DEFAULT_PANDOC ? (findOnPath(DEFAULT_PANDOC, process.env, path, existsSync, process.platform) ?? DEFAULT_PANDOC) : named;
-	const pandoc = installedPandoc(executable, vault, settings);
-	const age = pandocAge(await installedVersion(executable, vault, settings));
+	const said = await installedVersion(executable, vault, settings);
+	const pandoc = { ...installedPandoc(executable, vault, settings), executable, version: pandocVersion(said) };
+	const age = pandocAge(said);
 	if (age.kind === 'too old') throw new ExportError(tooOldPandoc(age.version, settings));
 	if (age.kind === 'fine' || noticed.has(executable)) return pandoc;
 	noticed.add(executable);
@@ -208,7 +213,7 @@ export async function pandocFor(setting: string, vault: string, settings = SETTI
  * prepared note, and read the filter's report from `lost`, the file those
  * arguments name.
  */
-export async function runCheck(pandoc: Pandoc, args: string[], markdown: string, lost: string): Promise<LostReport> {
+export async function runCheck(pandoc: Pick<Pandoc, 'run'>, args: string[], markdown: string, lost: string): Promise<LostReport> {
 	await pandoc.run(args, markdown);
 	let json: string;
 	try {

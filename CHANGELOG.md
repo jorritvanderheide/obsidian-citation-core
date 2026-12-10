@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A `Pandoc` from `pandocFor` says which program runs (`executable`) and
+  its version (`version`, from `pandocVersion`), for a settings tab to show.
+  `runCheck` needs only its `run`.
 - `src/index.ts` names what a plugin uses, where it exported every module
   whole. Gone from it, and still in their modules for the tests: the
   pipeline's single steps, `installedPandoc`, `installedVersion`, `pandocAge`,

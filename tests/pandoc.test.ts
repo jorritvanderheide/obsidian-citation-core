@@ -11,7 +11,7 @@ import { checkArgs, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, sli
 import { footnotes, wikilinked } from '../src/core/markdown';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
-import { installedPandoc, installedVersion, runCheck, withFiles } from '../src/pandoc';
+import { installedPandoc, installedVersion, pandocFor, runCheck, withFiles } from '../src/pandoc';
 import { slidesOf } from '../src/core/slides';
 
 function installed(program = 'pandoc'): boolean {
@@ -863,6 +863,14 @@ describe.skipIf(!installed())('a note as slides', () => {
 		const { slides } = deck('One\n\n---\n\n```\nnever closed');
 		expect(slides).toHaveLength(2);
 		expect(slides[1]).toContain('never closed');
+	});
+});
+
+describe.skipIf(!installed())('the pandoc a plugin runs', () => {
+	it('says which program it is and which version', async () => {
+		const pandoc = await pandocFor('', dir);
+		expect(pandoc.executable).toMatch(/pandoc(\.exe)?$/);
+		expect(pandoc.version).toMatch(/^\d+(\.\d+)+$/);
 	});
 });
 

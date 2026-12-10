@@ -22,14 +22,19 @@ export const OLDEST_PANDOC = { reads: '3.0', works: '3.6.4' } as const;
 /** How an installed pandoc compares with `OLDEST_PANDOC`, with the version it said. */
 export type Age = { kind: 'fine' } | { kind: 'old' | 'too old'; version: string };
 
+/** The version pandoc printed for `--version`, like `3.13`, or empty when the output doesn't start with one. */
+export function pandocVersion(output: string): string {
+	return /^pandoc(?:\.exe)?[ \t]+(\d+(?:\.\d+)*)/.exec(output.trimStart())?.[1] ?? '';
+}
+
 /**
  * How old the pandoc is that printed `output` for `--version`. Output that
  * doesn't start with a version counts as fine, so a pandoc that words it
  * differently still runs, and says itself what it can't do.
  */
 export function pandocAge(output: string): Age {
-	const version = /^pandoc(?:\.exe)?[ \t]+(\d+(?:\.\d+)*)/.exec(output.trimStart())?.[1];
-	if (version === undefined) return { kind: 'fine' };
+	const version = pandocVersion(output);
+	if (version === '') return { kind: 'fine' };
 	if (older(version, OLDEST_PANDOC.reads)) return { kind: 'too old', version };
 	if (older(version, OLDEST_PANDOC.works)) return { kind: 'old', version };
 	return { kind: 'fine' };
