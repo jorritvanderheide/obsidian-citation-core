@@ -6,6 +6,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- No citation goes missing from the check when `prepare`'s scan and pandoc
+  read a note differently. `lostCitations` asks the vault about every link
+  the filter reports (`linkOf`, from `prepare`, where `linked` held only the
+  links the scan found). The case found: a block embed above which a code
+  block had a blank line in it. `partOf` now takes the whole code block.
 - The key map and the check's report go through pandoc, not through files the
   filter opens: the map in the metadata file, as hexadecimal
   (`withCitationKeys`), and the report in the metadata of pandoc's JSON

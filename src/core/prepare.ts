@@ -1,5 +1,5 @@
 // A note, made into what pandoc is given: every step, in its order.
-import { linkpathOf, propertyKey } from './citations';
+import { linkpathOf, propertyKey, type LinkKind } from './citations';
 import { documentMetadata, postMetadata, type Post } from './document';
 import { dropPluginBlocks, embedNotes, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, splitFrontmatter, stripBlockIds, stripComments, stripTags, wikilinked, wikilinks, unshown, type Unshown } from './markdown';
 
@@ -57,11 +57,11 @@ export interface Prepared {
 	 */
 	citationKeys: Record<string, string>;
 	/**
-	 * What each linkpath the note links to is in the vault: a paper note, with
-	 * a key property, or any other note or file. A linkpath that isn't there
-	 * isn't in it. `lostCitations` sorts the filter's report by it.
+	 * What a linkpath is in the vault: a paper note, with a key property, any
+	 * other note or file, or nothing. `lostCitations` sorts the filter's report
+	 * by it, for every link the filter reports.
 	 */
-	linked: Map<string, 'paper' | 'note'>;
+	linkOf: (linkpath: string) => LinkKind;
 	/**
 	 * For a post, links to notes of your own that have no post, which go out
 	 * as their words: the words the post shows, and the note the link is to,
@@ -109,13 +109,15 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 	const whole = vault.read ? embedNotes(visible, embedded) : visible;
 	const prose = stripTags(dropPluginBlocks(stripBlockIds(wikilinked(whole))));
 	const targets = wikilinks(prose).map(({ words, target }) => ({ words, linkpath: linkpathOf(target).trim() }));
-	const citationKeys: Record<string, string> = {};
-	const linked = new Map<string, 'paper' | 'note'>();
-	for (const { linkpath } of targets) {
-		if (linkpath === '' || linked.has(linkpath) || resolve(linkpath) === null) continue;
+	const linkOf = (linkpath: string): LinkKind => {
+		if (resolve(linkpath) === null) return null;
 		const key = propertyOf(linkpath);
-		linked.set(linkpath, key === null ? 'note' : 'paper');
-		if (key !== null) citationKeys[linkpath] = key;
+		return key === null ? { kind: 'note' } : { kind: 'paper', key };
+	};
+	const citationKeys: Record<string, string> = {};
+	for (const { linkpath } of targets) {
+		const link = linkOf(linkpath);
+		if (link?.kind === 'paper') citationKeys[linkpath] = link.key;
 	}
 
 	const footnoted = footnotes(prose);
@@ -132,7 +134,7 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 		markdown,
 		metadata,
 		citationKeys,
-		linked,
+		linkOf,
 		unpublished: options.postOf ? unpublished(targets, resolve, propertyOf, options.postOf) : [],
 		unshown: options.post ? unshown(visible, options.post) : [],
 	};

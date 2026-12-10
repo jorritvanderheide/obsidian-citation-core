@@ -40,7 +40,7 @@ new step goes there, in its place in the order.
    show only their query.
 7. **Strip tags** (`stripTags`). A line of tags goes, line and all. A tag in a
    sentence stays as its word: `#project/alpha` is "project/alpha".
-8. **Read the links** for what each one is in the vault (`linked`): a paper
+8. **Read the links** for what each one is in the vault (`linkOf`): a paper
    note, with a key property, or another note or file. Each paper note's key
    goes to the filter (`citationKeys`), which cites it. The check before a run
    is pandoc's own: see [The check](#the-check).
@@ -136,7 +136,8 @@ it read it as, and every key in the bibliographies. The vault's side, each
 linked note's citation key, goes in the metadata file (`withCitationKeys`).
 Neither is a file the filter opens: Lua opens files by bytes, which can miss a
 temporary folder under a user name like Jörg on Windows.
-`lostCitations` sorts the links by `linked`:
+`lostCitations` sorts the links by `linkOf`, asked of every link the filter
+reports, so one the scan before pandoc read otherwise is still listed:
 
 - **A paper note** whose key the bibliography lacks is listed by that key,
   usually one Better BibTeX changed.

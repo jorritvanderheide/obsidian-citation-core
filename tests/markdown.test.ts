@@ -542,6 +542,11 @@ describe('splitComments', () => {
 });
 
 describe('embedNotes', () => {
+	it('puts in the whole code block above a block ID on a line of its own, blank lines in it and all', () => {
+		const other = 'Intro.\n\n```python\nx = 1\n\ny = 2\n```\n^code1\n';
+		expect(embedNotes('![[Other#^code1]]\n\nAfter here.\n', (path) => (path === 'Other' ? { path: 'Other.md', text: other } : null))).toBe('\n```python\nx = 1\n\ny = 2\n```\n\n\nAfter here.\n');
+	});
+
 	const vault: Record<string, string> = {
 		Method: '---\ntags: [draft]\n---\nWe asked people. %%ask Ann%%\n\nThen we counted.\n',
 		Draft: '# Draft\n\nIntro.\n\n## Method\n\nWe asked.\n\n### Detail\n\nIn May.\n\n## Results\n\nIt worked.\n\n```\n## Method\n```\n',

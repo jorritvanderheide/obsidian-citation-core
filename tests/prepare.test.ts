@@ -37,7 +37,7 @@ describe('prepare', () => {
 			markdown: ['', '# Argument', '', 'As [[Marsh (2024) The Quiet Archive|Marsh, p. 4]] shows.', '', '![](<C:/v/Attachments/figure.png>){width=300px}', ''].join('\n'),
 			metadata: { title: 'On archives', 'reference-section-title': 'References', author: 'Ann' },
 			citationKeys: { 'Marsh (2024) The Quiet Archive': 'marsh2024' },
-			linked: new Map([['Marsh (2024) The Quiet Archive', 'paper']]),
+			linkOf: expect.any(Function) as unknown,
 			unpublished: [],
 			unshown: [],
 		});
@@ -45,22 +45,14 @@ describe('prepare', () => {
 
 	it('says what each linked note is, and gives the filter the key of each paper note', () => {
 		const prepared = prepare('[[okafor2019#p. 3]] [[Marsh (2024) The Quiet Archive]] [[new2025]] [[My idea]] [[figure.png]]', vault, options);
-		expect(prepared.linked).toEqual(
-			new Map([
-				['okafor2019', 'note'],
-				['Marsh (2024) The Quiet Archive', 'paper'],
-				['My idea', 'note'],
-				['figure.png', 'note'],
-			]),
-		);
+		expect(['okafor2019', 'Marsh (2024) The Quiet Archive', 'new2025', 'My idea', 'figure.png'].map(prepared.linkOf)).toEqual([{ kind: 'note' }, { kind: 'paper', key: 'marsh2024' }, null, { kind: 'note' }, { kind: 'note' }]);
 		expect(prepared.citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 	});
 
 	it('reads no link in a comment, and no link within the note, though it resolves to a paper', () => {
-		expect(prepare('[[My idea]] %%[[okafor2019]] [[new2025]]%%', vault, options).linked).toEqual(new Map([['My idea', 'note']]));
+		expect(prepare('[[Marsh (2024) The Quiet Archive]] %%[[jones-2019]]%%', vault, options).citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 		const within = prepare('[[#Summary]] [[#Summary|the summary]]', vault, options);
 		expect(within.markdown).toBe('[[#Summary]] [[#Summary|the summary]]');
-		expect(within.linked.size).toBe(0);
 		expect(within.citationKeys).toEqual({});
 	});
 

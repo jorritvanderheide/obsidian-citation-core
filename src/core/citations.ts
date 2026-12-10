@@ -87,21 +87,26 @@ export interface Lost {
 	unresolved: string[];
 }
 
+/** What a linkpath is in the vault: a paper note, by its key, another note or file, or nothing. */
+export type LinkKind = { kind: 'paper'; key: string } | { kind: 'note' } | null;
+
 /**
  * The report sorted, by what each lost link's linkpath is in the vault
- * (`linked`, from `prepare`): a paper note, a note of your own, or, when
- * it isn't there, nothing. A name with a space is a note not written yet,
- * like `[[Situated knowledge]]`, since no key has one, and listing it on
- * every export would teach people to look past the list.
+ * (`linkOf`, from `prepare`), asked of every link the filter reports, so a
+ * link the scan before pandoc read otherwise is still listed. A paper note is
+ * listed by its key property; a note of your own never; a link to nothing by
+ * the key it was read as, unless that has a space: `[[Situated knowledge]]`
+ * is a note not written yet, since no key has one, and listing it on every
+ * export would teach people to look past the list.
  */
-export function lostCitations(report: LostReport, linked: ReadonlyMap<string, 'paper' | 'note'>): Lost {
+export function lostCitations(report: LostReport, linkOf: (linkpath: string) => LinkKind): Lost {
 	const papers = new Set<string>();
 	const unresolved = new Set<string>();
 	for (const { target, key } of report.lost) {
 		if (target === '') continue;
-		const what = linked.get(target);
-		if (what === 'paper') papers.add(key);
-		else if (what === undefined && !/[ \t\n\v\f\r]/.test(key)) unresolved.add(key);
+		const link = linkOf(target);
+		if (link?.kind === 'paper') papers.add(link.key);
+		else if (link === null && !/[ \t\n\v\f\r]/.test(key)) unresolved.add(key);
 	}
 	return { papers: [...papers].sort(), unresolved: [...unresolved].sort() };
 }

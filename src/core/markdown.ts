@@ -656,7 +656,14 @@ function partOf(text: string, subpath: string): string | null {
 		let to = at;
 		while (to > 0 && blank(lines[to - 1]!)) to--;
 		let from = to;
-		while (from > 0 && !blank(lines[from - 1]!)) from--;
+		if (to > 0 && !prose(to - 1)) {
+			// A code block, which can have a blank line inside: all of it, from its
+			// opening fence, or half of it would go in and turn the rest into code.
+			while (from > 0 && kinds[from - 1]?.kind === 'in fence') from--;
+			if (from > 0 && kinds[from - 1]?.kind === 'fence') from--;
+		} else {
+			while (from > 0 && !blank(lines[from - 1]!)) from--;
+		}
 		return lines.slice(from, to).join('');
 	}
 	const item = LIST_ITEM.exec(line);

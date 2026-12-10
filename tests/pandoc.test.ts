@@ -265,7 +265,7 @@ describe.skipIf(!installed())('the check before a run', () => {
 		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata: keyedMetadata('check-meta', prepared.citationKeys), bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], output }), { input: prepared.markdown });
 		const report = readLostReport(reportIn(readFileSync(output, 'utf8')) ?? '');
 		expect(report.keys).toEqual(['a', 'b', 'jones/2019', 'smith:2017']);
-		expect(lostCitations(report, prepared.linked)).toEqual({ papers: ['marsh2024'], unresolved: ['new2025'] });
+		expect(lostCitations(report, prepared.linkOf)).toEqual({ papers: ['marsh2024'], unresolved: ['new2025'] });
 		expect(nearKey('marsh2024', report.keys)).toBeNull();
 	});
 
@@ -899,7 +899,7 @@ describe.skipIf(!installed())('the check, as a plugin runs it', () => {
 		const prepared = prepare('[[a]], [[Marsh note]] and [[new2025]].\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
 		const report = await withFiles(prepared, (files) => runCheck(pandoc, checkArgs({ ...files, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], output: files.checked }), prepared.markdown, files.checked));
 		expect(report.keys).toContain('a');
-		expect(lostCitations(report, prepared.linked)).toEqual({ papers: ['marsh2024'], unresolved: ['new2025'] });
+		expect(lostCitations(report, prepared.linkOf)).toEqual({ papers: ['marsh2024'], unresolved: ['new2025'] });
 	});
 
 	it('calls a check that wrote no report a bug', async () => {

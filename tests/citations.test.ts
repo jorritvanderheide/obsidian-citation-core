@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyPropertyStatus, linkpathOf, lostCitations, nearKey, propertyKey, readLostReport } from '../src/core/citations';
+import { keyPropertyStatus, linkpathOf, lostCitations, type LinkKind, nearKey, propertyKey, readLostReport } from '../src/core/citations';
 
 describe('linkpathOf', () => {
 	it('drops a heading or block reference', () => {
@@ -39,14 +39,16 @@ describe('readLostReport', () => {
 });
 
 describe('lostCitations', () => {
-	const linked = new Map<string, 'paper' | 'note'>([
-		['Marsh (2024) The Quiet Archive', 'paper'],
-		['My idea', 'note'],
-	]);
+	const vault: Record<string, LinkKind> = { 'Marsh (2024) The Quiet Archive': { kind: 'paper', key: 'marsh2024' }, 'My idea': { kind: 'note' } };
+	const linked = (linkpath: string): LinkKind => vault[linkpath] ?? null;
 	const lost = (...entries: [string, string][]) => ({ lost: entries.map(([target, key]) => ({ target, key })), keys: [] });
 
-	it('lists a paper note whose key the bibliography lacks, by its key', () => {
+	it('lists a paper note whose key the bibliography lacks, by its key property', () => {
 		expect(lostCitations(lost(['Marsh (2024) The Quiet Archive', 'marsh2024']), linked)).toEqual({ papers: ['marsh2024'], unresolved: [] });
+	});
+
+	it('lists a paper note the filter read by its name, as when the scan before pandoc missed the link', () => {
+		expect(lostCitations(lost(['Marsh (2024) The Quiet Archive', 'Marsh (2024) The Quiet Archive']), linked)).toEqual({ papers: ['marsh2024'], unresolved: [] });
 	});
 
 	it('lists a link to no note whose name could be a key, each once and sorted', () => {
