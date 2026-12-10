@@ -119,7 +119,7 @@ export interface Pandoc {
 	/**
 	 * What to tell the person about this pandoc before it runs, as a notice,
 	 * when there's something: an installed one old enough to lose citations
-	 * (`oldPandoc`). `pandocFor` gives it once a session.
+	 * (`oldPandoc`). `pandocFor` gives it every time, so every run can say it.
 	 */
 	readonly notice?: string;
 }
@@ -194,14 +194,12 @@ export function installedPandoc(executable: string, cwd: string, settings = SETT
 	};
 }
 
-/** The installed pandocs that were old enough to say so this session, so it's said once. */
-const noticed = new Set<string>();
-
 /**
  * The pandoc the **Pandoc** setting names, asked its version first
  * (`pandocAge`). One too old to read a note is refused with `tooOldPandoc`.
  * One that runs but loses some citations runs, and comes with `oldPandoc` as
- * its `notice` the first time this session. `settings` says where pandoc's
+ * its `notice`, every time: a warning said once a session is used up by
+ * whatever asks first. `settings` says where pandoc's
  * path is set, for the messages.
  */
 export async function pandocFor(setting: string, vault: string, settings = SETTINGS): Promise<Pandoc> {
@@ -213,9 +211,7 @@ export async function pandocFor(setting: string, vault: string, settings = SETTI
 	const pandoc = { ...installedPandoc(executable, vault, settings), executable, version: pandocVersion(said) };
 	const age = pandocAge(said);
 	if (age.kind === 'too old') throw new ExportError(tooOldPandoc(age.version, settings));
-	if (age.kind === 'fine' || noticed.has(executable)) return pandoc;
-	noticed.add(executable);
-	return { ...pandoc, notice: oldPandoc(age.version) };
+	return age.kind === 'fine' ? pandoc : { ...pandoc, notice: oldPandoc(age.version) };
 }
 
 /**

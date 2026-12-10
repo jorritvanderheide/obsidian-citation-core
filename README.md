@@ -61,9 +61,8 @@ it.
 - **It's asked its version first** (`pandocAge`). Below 3.1.1 it can't read a
   note at all, or has no `pandoc.json` for the filter, and `pandocFor` refuses
   it with `tooOldPandoc`. From 3.1.1 to
-  3.6.3 it runs, but turns some citations into plain text, so the first run in
-  a session comes with `oldPandoc` as the `Pandoc`'s `notice`, for the plugin
-  to show. A version it can't read runs without a word.
+  3.6.3 it runs, but turns some citations into plain text, so every run comes
+  with `oldPandoc` as the `Pandoc`'s `notice`, for the plugin to show. A version it can't read runs without a word.
 
 The plugin bundles the source, so its esbuild needs `'.lua': 'text'` and
 `'.ttf': 'binary'` loaders, and declarations for both as in

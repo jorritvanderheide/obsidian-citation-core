@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- An old pandoc, 3.1.1 to 3.6.3, comes with its warning (`notice`) from every
+  `pandocFor`, where it came once a session: a settings tab asking first used
+  it up, and the export said nothing.
 - Pandoc older than 3.1.1 is refused (`OLDEST_PANDOC.reads`). The filter now
   uses `pandoc.json`, which 3.0 and 3.1 lack, so every run stopped with a Lua
   error while the version check let them through.
