@@ -23,6 +23,7 @@ export { ExportError, isFile, pandocFor, runCheck, withFiles, type Pandoc } from
 export { findOnPath } from './core/installed';
 export { expandHome, insideVault, isBibFile, missingBibliography, missingStyle, settingPath, stylePath, withExtension } from './core/paths';
 export { installedStyles, type Style } from './styles';
+export { obsidianVault, type VaultApp } from './vault';
 
 // Due Credit's formats, still here while the core's tests read through them.
 export { FORMATS, pandocArgs, pdfEngineIn, type Format, type Run } from './core/document';

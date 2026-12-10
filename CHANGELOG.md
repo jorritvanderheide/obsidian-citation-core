@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `obsidianVault(app, source, parseYaml)` answers `prepare`'s questions about the
+  vault from Obsidian, which each plugin wrote out alike. It names only the
+  parts of Obsidian it uses, by their shape.
 - For a post, `unshown` no longer lists an embedded note as left out when the
   vault can read it and `prepare` puts it in (`unshown`'s `goesIn`).
 - `expandHome` reads `~\` as the home folder too, as Windows writes it:

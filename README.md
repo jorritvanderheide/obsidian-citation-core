@@ -15,6 +15,7 @@ it into its own `main.js` and connects it to Obsidian.
 | --- | --- |
 | `src/core/` | Every decision. Pure: no Obsidian imports except type-only ones, no filesystem. Every file has a test named after it. |
 | `src/pandoc.ts` | Running the pandoc you installed, and writing its files to a temporary folder. |
+| `src/vault.ts` | What the core asks of the vault, answered from Obsidian (`obsidianVault`): where a link goes, an embedded note's text, a note's properties. |
 | `src/styles.ts` | The citation styles Zotero has installed, by title, for a settings tab to offer. |
 | `src/index.ts` | Everything a plugin imports. |
 | `src/modules.d.ts` | The declarations of the `.lua` and `.ttf` imports, which a plugin copies. |
@@ -22,7 +23,7 @@ it into its own `main.js` and connects it to Obsidian.
 | `fonts/` | Open Sans, for PDF. |
 | `scripts/release.sh` | Makes a version, as [A new version](#a-new-version) says. The same file is in every plugin. |
 | `scripts/pandoc-floor.sh` | The filter tests against older pandocs, to find the oldest that works. |
-| `tests/` | A test for each file in `src/core/`; `pandoc.test.ts`, which runs a real pandoc; `styles.test.ts`, on a styles folder it makes; `commonmark.test.ts`, which holds what is code to CommonMark's reference parser on generated notes; and `conformance.test.ts`, which runs only on a vault you point it at. |
+| `tests/` | A test for each file in `src/core/`; `pandoc.test.ts`, which runs a real pandoc; `styles.test.ts`, on a styles folder it makes; `vault.test.ts`, on a folder it makes; `commonmark.test.ts`, which holds what is code to CommonMark's reference parser on generated notes; and `conformance.test.ts`, which runs only on a vault you point it at. |
 | `vitest.config.ts` | The `.lua` and `.ttf` imports for the tests, as a plugin's esbuild has them. |
 | `flake.nix` | The pinned pandoc, as pandoc's static build, and the checks. |
 | `.forgejo/workflows/newest-pandoc.yml` | Once a month, the filter tests against the newest pandoc, on Codeberg. |
