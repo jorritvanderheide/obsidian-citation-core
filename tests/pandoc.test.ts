@@ -590,6 +590,16 @@ describe.skipIf(!installed())('a Word template', () => {
 });
 
 // The built-in pandoc runs no PDF engine (`scripts/pandoc-wasm.mjs`).
+describe.skipIf(!installed() || !installed('typst') || process.env.PANDOC_BUILT_IN === '1')('a PDF through typst', () => {
+	it('comes out, citations and all, in Open Sans', () => {
+		const output = join(dir, 'typst.pdf');
+		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliographies: [bib], csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], pdfEngine: 'typst', resourcePath: dir, output }), { input: 'As [[a]] shows, *italic* and **bold**.\n' });
+		const pdf = readFileSync(output);
+		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+		expect(pdf.toString('latin1')).toMatch(/OpenSans/);
+	});
+});
+
 describe.skipIf(!installed() || !installed('xelatex') || process.env.PANDOC_BUILT_IN === '1')('a PDF', () => {
 	/** The fonts a PDF embeds, which it names when uncompressed. */
 	const embedded = (extra: string[]) => {

@@ -46,6 +46,13 @@ Each version is a tag, and a plugin pins only a tagged commit.
 - `prepare` no longer lists a link to no note whose name has a space in
   `missing.unresolved`: no key has one, so it's a note not written yet.
   `nearKey` finds the key a missing one most likely was.
+- A PDF can go through typst. A run's `pdfEngine` picks xelatex or typst
+  when your arguments name no engine (`pdfEngineIn`), `choosePdfEngine`
+  says which is installed, and typst gets Open
+  Sans and A4 of its own. The LaTeX lines, Open Sans for fontspec and the
+  `header-includes`, go only to a LaTeX engine: before, they went along with
+  `--pdf-engine=typst` too, which put them in its document as they were.
+  With an engine of yours, Due Credit's own `--pdf-engine` is left out.
 
 ## 0.6.0
 

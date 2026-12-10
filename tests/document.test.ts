@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, explainPandocError, noteOverrides, pandocFailure, type Run } from '../src/core/document';
+import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, explainPandocError, noteOverrides, pandocFailure, pdfEngineIn, choosePdfEngine, type Run } from '../src/core/document';
 
 describe('documentMetadata', () => {
 	it('takes the title from the heading first, then the property, then the name', () => {
@@ -21,6 +21,29 @@ describe('documentMetadata', () => {
 	it('heads the list Bibliography under a style that cites in footnotes', () => {
 		expect(documentMetadata(null, null, 'n', true)['reference-section-title']).toBe('Bibliography');
 		expect(documentMetadata({ 'reference-section-title': 'Bronnen' }, null, 'n', true)['reference-section-title']).toBe('Bronnen');
+	});
+});
+
+describe('pdfEngineIn', () => {
+	it('reads the engine your arguments name, the last one, by its name', () => {
+		expect(pdfEngineIn(['--toc', '--pdf-engine=typst'])).toBe('typst');
+		expect(pdfEngineIn(['--pdf-engine', 'C:\\TeX\\bin\\LuaLaTeX.exe'])).toBe('lualatex');
+		expect(pdfEngineIn(['--pdf-engine=xelatex', '--pdf-engine=/opt/typst'])).toBe('typst');
+		expect(pdfEngineIn(['--toc'])).toBeNull();
+	});
+});
+
+describe('choosePdfEngine', () => {
+	const on = (...names: string[]) => (name: string) => (names.includes(name) ? `/bin/${name}` : null);
+
+	it('takes xelatex, then typst, then says there is none', () => {
+		expect(choosePdfEngine([], on('xelatex', 'typst'))).toEqual({ kind: 'found', engine: 'xelatex' });
+		expect(choosePdfEngine([], on('typst'))).toEqual({ kind: 'found', engine: 'typst' });
+		expect(choosePdfEngine([], on())).toEqual({ kind: 'none' });
+	});
+
+	it('leaves it to an engine of yours, found or not', () => {
+		expect(choosePdfEngine(['--pdf-engine=lualatex'], on())).toEqual({ kind: 'yours' });
 	});
 });
 
@@ -198,7 +221,7 @@ describe('pandocArgs', () => {
 
 	it('puts your arguments after its own options and before citeproc', () => {
 		const args = pandocArgs('pdf', { ...run, extra: ['--pdf-engine=lualatex', '--filter', 'pandoc-crossref'] });
-		expect(args.indexOf('--pdf-engine=lualatex')).toBeGreaterThan(args.indexOf('--pdf-engine=xelatex'));
+		expect(args).not.toContain('--pdf-engine=xelatex');
 		expect(args.indexOf('--filter')).toBeGreaterThan(args.indexOf('--lua-filter=/tmp/f.lua'));
 		expect(args.indexOf('--filter')).toBeLessThan(args.indexOf('--citeproc'));
 		expect(args.at(-1)).toBe('--output=/out/n.docx');
@@ -212,6 +235,23 @@ describe('pandocArgs', () => {
 
 	it('makes PDF with xelatex', () => {
 		expect(pandocArgs('pdf', run)).toContain('--pdf-engine=xelatex');
+	});
+
+	it('makes PDF with typst when asked, in Open Sans on A4, without LaTeX’s lines', () => {
+		const args = pandocArgs('pdf', { ...run, pdfEngine: 'typst' });
+		expect(args).toContain('--pdf-engine=typst');
+		expect(args).toContain('--variable=mainfont=Open Sans');
+		expect(args).toContain('--pdf-engine-opt=--font-path=/tmp/fonts');
+		expect(args).toContain('--variable=papersize=a4');
+		expect(args.some((arg) => arg.startsWith('--variable=header-includes') || arg.startsWith('--variable=mainfontoptions'))).toBe(false);
+	});
+
+	it('follows an engine of yours, with LaTeX’s lines only for a LaTeX one', () => {
+		const typst = pandocArgs('pdf', { ...run, extra: ['--pdf-engine=/usr/bin/typst'] });
+		expect(typst.filter((arg) => arg.startsWith('--pdf-engine='))).toEqual(['--pdf-engine=/usr/bin/typst']);
+		expect(typst.some((arg) => arg.startsWith('--variable=header-includes'))).toBe(false);
+		expect(pandocArgs('pdf', { ...run, extra: ['--pdf-engine', 'lualatex'] })).toContain('--variable=header-includes=\\raggedright');
+		expect(pandocArgs('pdf', { ...run, extra: ['--pdf-engine=weasyprint'] }).some((arg) => arg.startsWith('--variable'))).toBe(false);
 	});
 
 	it('sets a PDF in Open Sans from the folder it was written to', () => {
