@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A Markdown embed of a file in the vault that isn't an image, `![](Notes.md)`
+  or `![](paper.pdf)`, which Obsidian writes with wikilinks off, is left out
+  (`imageLinks`). Pandoc packed the whole file into a Word export, comments
+  and properties too. This was so in 1.x as well.
 - An embedded Excalidraw drawing is left out, as 1.x left out every embed:
   its file is Markdown, so it went in with the drawing's data and a note to
   switch views. A note named `….excalidraw.md`, or with an `excalidraw-plugin`

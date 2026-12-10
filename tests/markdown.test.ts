@@ -311,6 +311,11 @@ describe('liftHeadings', () => {
 });
 
 describe('imageLinks', () => {
+	it('leaves out a file in the vault that is no image, which pandoc would pack into the export whole', () => {
+		const files = (linkpath: string) => (['Private.md', 'paper.pdf'].includes(linkpath) ? `/v/${linkpath}` : null);
+		expect(imageLinks('Before ![](Private.md) and ![x](paper.pdf) after, ![](Elsewhere.md).', files)).toBe('Before  and  after, ![](Elsewhere.md).');
+	});
+
 	const files: Record<string, string> = { 'bed.png': '/vault/Attachments/bed.png', 'Garden/my bed.jpg': '/vault/Garden/my bed.jpg', '../Attachments/bed.png': '/vault/Attachments/bed.png' };
 	const resolve = (linkpath: string) => files[linkpath] ?? null;
 

@@ -767,7 +767,10 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
  * path's `%20`s decoded: a bare name can live in any folder, which pandoc
  * wouldn't find. `|300` at the end of the description is a width, as in
  * Obsidian. An address on the web, an image Obsidian can't find, and code are
- * left as written.
+ * left as written. A file in the vault that isn't an image, `![](Notes.md)` or
+ * `![](paper.pdf)`, which Obsidian writes for an embed with wikilinks off, is
+ * left out, as `imageEmbeds` leaves out such an embed: pandoc would pack the
+ * whole file into a Word export, comments and properties too.
  */
 export function imageLinks(text: string, resolve: (linkpath: string) => string | null): string {
 	return outsideCode(text, (prose) =>
@@ -780,8 +783,8 @@ export function imageLinks(text: string, resolve: (linkpath: string) => string |
 			} catch {
 				// A lone % is part of the name.
 			}
-			if (!IMAGE.test(linkpath)) return image;
 			const path = resolve(linkpath);
+			if (!IMAGE.test(linkpath)) return path === null ? image : '';
 			if (path === null) return image;
 			const sized = /^(.*?)\\?\|\s*(\d+)(?:x\d+)?\s*$/.exec(description);
 			const alt = sized ? (sized[1] ?? '').trim() : description;
