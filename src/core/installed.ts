@@ -10,14 +10,16 @@ export const TESTED_PANDOC = '3.13';
 
 /**
  * The oldest installed pandoc that works. From `reads` on, pandoc reads
- * `[[…]]` at all (`wikilinks_title_after_pipe`), and from `works` on, every
+ * `[[…]]` (`wikilinks_title_after_pipe`, from 3.0) and has `pandoc.json`,
+ * which the filter needs for the key map and the report (from 3.1.1), and
+ * from `works` on, every
  * citation comes out as one: before it, a key with a colon and a link to a
  * heading stay text, and a whole export can come out without its citations.
  * Found by
  * running `tests/pandoc.test.ts` on each release (`scripts/pandoc-floor.sh`),
  * which a change to a filter or to `reading` runs again.
  */
-export const OLDEST_PANDOC = { reads: '3.0', works: '3.6.4' } as const;
+export const OLDEST_PANDOC = { reads: '3.1.1', works: '3.6.4' } as const;
 
 /** How an installed pandoc compares with `OLDEST_PANDOC`, with the version it said. */
 export type Age = { kind: 'fine' } | { kind: 'old' | 'too old'; version: string };

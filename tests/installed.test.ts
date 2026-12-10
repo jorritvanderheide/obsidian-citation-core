@@ -35,7 +35,12 @@ describe('pandocAge', () => {
 	it('finds one that loses some citations old', () => {
 		expect(pandocAge(version('3.6.3'))).toEqual({ kind: 'old', version: '3.6.3' });
 		expect(pandocAge(version('3.1.11.1'))).toEqual({ kind: 'old', version: '3.1.11.1' });
-		expect(pandocAge(version('3.0'))).toEqual({ kind: 'old', version: '3.0' });
+		expect(pandocAge(version('3.1.1'))).toEqual({ kind: 'old', version: '3.1.1' });
+	});
+
+	it('finds one without pandoc.json too old, since the filter needs it', () => {
+		expect(pandocAge(version('3.1'))).toEqual({ kind: 'too old', version: '3.1' });
+		expect(pandocAge(version('3.0.1'))).toEqual({ kind: 'too old', version: '3.0.1' });
 	});
 
 	it('finds one that cannot read a note too old', () => {

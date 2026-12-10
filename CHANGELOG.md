@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- Pandoc older than 3.1.1 is refused (`OLDEST_PANDOC.reads`). The filter now
+  uses `pandoc.json`, which 3.0 and 3.1 lack, so every run stopped with a Lua
+  error while the version check let them through.
 - On macOS, pandoc runs with the folders its installers use added to its PATH
   (`searchPath`, `programFolders`), so it finds xelatex or typst there too,
   and xelatex the programs it runs. Finding them wasn't enough: pandoc looked

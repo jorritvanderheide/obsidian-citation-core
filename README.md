@@ -58,8 +58,9 @@ it.
   pandoc on the PATH by default, or the path you give. `pandocFor` turns the
   setting into a `Pandoc`. Without one, the message says how to install it,
   including pandoc's zip file for a computer where you can't install programs.
-- **It's asked its version first** (`pandocAge`). Below 3.0 it can't read a
-  note at all, and `pandocFor` refuses it with `tooOldPandoc`. From 3.0 to
+- **It's asked its version first** (`pandocAge`). Below 3.1.1 it can't read a
+  note at all, or has no `pandoc.json` for the filter, and `pandocFor` refuses
+  it with `tooOldPandoc`. From 3.1.1 to
   3.6.3 it runs, but turns some citations into plain text, so the first run in
   a session comes with `oldPandoc` as the `Pandoc`'s `notice`, for the plugin
   to show. A version it can't read runs without a word.

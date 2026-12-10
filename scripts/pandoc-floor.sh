@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The filter tests against each pandoc named, to find the oldest that works
-# (OLDEST_PANDOC in src/core/built-in.ts):
+# (OLDEST_PANDOC in src/core/installed.ts):
 #
 #   scripts/pandoc-floor.sh 3.6.3 3.6.4 3.7
 #
