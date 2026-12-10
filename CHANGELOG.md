@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A citation without the author of a key with a slash, written by the key,
+  `[[jones/2019|-2019]]`, leaves the author out. The filter didn't find the
+  key in the label, which names it by its last part, as `citationLink`
+  writes it.
 - A paper linked in a property that goes into the document, like
   `abstract: Builds on [[Marsh (2024)]]`, cites: `prepare` reads the links
   in the metadata too, as pandoc does. Before, it came out as words, and the

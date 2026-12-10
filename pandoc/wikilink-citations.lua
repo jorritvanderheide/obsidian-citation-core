@@ -312,6 +312,11 @@ local function link(el)
       -- A link to a note named otherwise can spell out the note's name,
       -- `[[Marsh (2024)|see Marsh (2024), p. 4]]`, and still cite its key.
       if prefix == nil and name ~= key then prefix, suffix, suppressed = spelled(alias, name) end
+      -- A key with a slash is a folder and a name to Obsidian, and a label
+      -- names the note without its folder: `[[jones/2019|-2019]]`.
+      if prefix == nil and name == key and key:find('/', 1, true) then
+        prefix, suffix, suppressed = spelled(alias, key:match('([^/]+)$'))
+      end
     end
     local citation = pandoc.Citation(key, suppressed and 'SuppressAuthor' or 'NormalCitation')
 

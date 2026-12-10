@@ -265,6 +265,9 @@ describe.skipIf(!installed())('a link to a paper note under another name', () =>
 	it('reads what Insert citation writes for a note in a folder', () => {
 		expect(filtered(citationLink('Literature/oldkey', '', false), bib, { 'Literature/oldkey': 'b' })).toEqual({ key: 'b', prefix: '', suffix: '', mode: 'SuppressAuthor' });
 		expect(filtered(citationLink('Literature/Marsh (2024) The Quiet Archive', '4', false), bib, { 'Literature/Marsh (2024) The Quiet Archive': 'a' })).toEqual({ key: 'a', prefix: '', suffix: ', p. 4', mode: 'SuppressAuthor' });
+		// A key with a slash, cited by the key, which the label names by its last part.
+		expect(filtered(citationLink('jones/2019', '', false))).toEqual({ key: 'jones/2019', prefix: '', suffix: '', mode: 'SuppressAuthor' });
+		expect(filtered(citationLink('jones/2019', '12', false))).toEqual({ key: 'jones/2019', prefix: '', suffix: ', p. 12', mode: 'SuppressAuthor' });
 	});
 
 	it('reads the pipe a table cell escaped', () => {
