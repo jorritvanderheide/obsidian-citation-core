@@ -6,6 +6,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A key with spaces around it in a link, `[[ marsh2024 ]]`, cites: the filter
+  trims it as it trims a linkpath. Before, it was neither cited nor listed.
 - No citation goes missing from the check when `prepare`'s scan and pandoc
   read a note differently. `lostCitations` asks the vault about every link
   the filter reports (`linkOf`, from `prepare`, where `linked` held only the

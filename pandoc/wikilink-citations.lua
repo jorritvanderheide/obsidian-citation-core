@@ -166,7 +166,8 @@ end
 --- the whole path is tried as a key first, and the name after the folder only
 --- when the whole path isn't one.
 local function key_of(target)
-  local path = target:gsub('[#^].*$', '')
+  -- Trimmed as the linkpath is, so `[[ marsh2024 ]]` is marsh2024's.
+  local path = linkpath_of(target)
   local whole = path:gsub('%.md$', ''):gsub('^@', '')
   if keys[whole] then return whole end
   local name = path:match('([^/]+)$') or path

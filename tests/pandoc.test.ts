@@ -209,6 +209,11 @@ describe.skipIf(!installed())('what the filter reads', () => {
 		expect(filtered(`[[${target}]]`)?.key).toBe('a');
 	});
 
+	it('reads a key with spaces around it in the link, no-break ones too', () => {
+		expect(filtered('[[ a ]]')?.key).toBe('a');
+		expect(filtered('[[\u00A0a\u00A0#p. 12|a, p. 12]]')?.key).toBe('a');
+	});
+
 	it.each(['@@a', 'a.pdf', 'ab', 'a.md.md', 'Notes/b a'])('[[%s]] cites nothing', (target) => {
 		expect(filtered(`[[${target}]]`)).toBeNull();
 	});
