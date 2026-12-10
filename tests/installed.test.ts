@@ -15,6 +15,7 @@ describe('pandocExecutable', () => {
 		expect(pandocExecutable('')).toBe('pandoc');
 		expect(pandocExecutable('  ')).toBe('pandoc');
 		expect(pandocExecutable(' /opt/pandoc/bin/pandoc ')).toBe('/opt/pandoc/bin/pandoc');
+		expect(pandocExecutable('"C:\\Program Files\\Pandoc\\pandoc.exe"')).toBe('C:\\Program Files\\Pandoc\\pandoc.exe');
 	});
 });
 

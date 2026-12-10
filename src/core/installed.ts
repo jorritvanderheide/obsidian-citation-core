@@ -58,7 +58,7 @@ export function tooOldPandoc(version: string, settings: string): string {
 	return `Your pandoc is version ${version}, and it needs to be ${OLDEST_PANDOC.works} or later. Update pandoc, or set the full path to a newer one in ${settings}.`;
 }
 
-/** What to say, once a session, when an installed pandoc runs but loses some citations. */
+/** What to say, on every run, when an installed pandoc runs but loses some citations. */
 export function oldPandoc(version: string): string {
 	return `Your pandoc is version ${version}, which turns some citations into plain text. Update it to ${OLDEST_PANDOC.works} or later.`;
 }
@@ -68,7 +68,8 @@ export const DEFAULT_PANDOC = 'pandoc';
 
 /** The pandoc the **Pandoc** setting names: a path as given, trimmed, or `pandoc`, to find, when it's empty. */
 export function pandocExecutable(setting: string): string {
-	return setting.trim() || DEFAULT_PANDOC;
+	// Without the quotes Windows' Copy as path puts around it.
+	return setting.trim().replace(/^"(.*)"$/, '$1').trim() || DEFAULT_PANDOC;
 }
 
 /**

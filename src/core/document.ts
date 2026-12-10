@@ -59,7 +59,9 @@ export function explainPandocError(stderr: string): string | null {
 	if (font !== undefined) {
 		return `The PDF asks for the font ${font}, and xelatex can't find it on your computer. Install the font, or change the font in your Pandoc arguments.`;
 	}
-	const engine = /^'([^']+)' not found\. Please select a different --pdf-engine/m.exec(stderr)?.[1];
+	// Quoted by pandoc 3.13, and bare by 3.7.
+	const missing = /^(?:'([^']+)'|(\S+)) not found\. Please select a different --pdf-engine/m.exec(stderr);
+	const engine = missing?.[1] ?? missing?.[2];
 	if (engine !== undefined) {
 		return `The PDF needs ${engine}, and pandoc can't find it. Install it, or change the --pdf-engine in your Pandoc arguments.`;
 	}

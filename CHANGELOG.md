@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A PDF engine pandoc 3.7 can't find is explained too: it names the engine
+  without quotes, which `explainPandocError` didn't read.
+- A pandoc path pasted with quotes around it, as Windows' Copy as path
+  writes it, works (`pandocExecutable`).
 - A citation without the author of a key with a slash, written by the key,
   `[[jones/2019|-2019]]`, leaves the author out. The filter didn't find the
   key in the label, which names it by its last part, as `citationLink`

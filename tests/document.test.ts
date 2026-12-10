@@ -41,6 +41,7 @@ describe('explainPandocError', () => {
 
 	it('names a PDF engine pandoc cannot find', () => {
 		expect(explainPandocError(MISSING_ENGINE)).toContain('The PDF needs xelatex');
+		expect(explainPandocError('typst not found. Please select a different --pdf-engine or install typst')).toContain('The PDF needs typst');
 	});
 
 	it('knows nothing of any other failure', () => {
