@@ -118,7 +118,7 @@ export interface Pandoc {
 export function installedVersion(executable: string, cwd: string, settings = SETTINGS): Promise<string> {
 	return new Promise((resolve, reject) => {
 		execFile(executable, ['--version'], { cwd }, (error: (Error & { code?: unknown }) | null, stdout: string) => {
-			if (error?.code === 'ENOENT') reject(missingPandoc(executable, settings));
+			if (error !== null && typeof error.code === 'string') reject(unstarted(executable, settings, error.code));
 			else resolve(error === null ? stdout : '');
 		});
 	});
@@ -137,17 +137,28 @@ const missingPandoc = (executable: string, settings: string) =>
 	);
 
 /**
+ * What to say when pandoc didn't start: `code` is Node's, a word where a
+ * pandoc that ran and failed has a number. Not there at all is
+ * `missingPandoc`. Anything else is most often a folder named where the
+ * program should be, as when someone unpacks pandoc's zip file and names
+ * the folder.
+ */
+function unstarted(executable: string, settings: string, code: string): ExportError {
+	if (code === 'ENOENT') return missingPandoc(executable, settings);
+	return new ExportError(`Couldn't run pandoc at "${executable}". Check the path in ${settings}: it should be the pandoc program, not the folder it's in. (${code})`);
+}
+
+/**
  * An installed pandoc, run in `cwd`, the vault. `settings` says where pandoc's
  * path is set, in the plugin that runs it, for the message when it isn't there.
  */
 export function installedPandoc(executable: string, cwd: string, settings = SETTINGS): Pandoc {
-	const missing = () => missingPandoc(executable, settings);
 	return {
 		dumpArgs: (args) =>
 			new Promise((resolve, reject) => {
 				execFile(executable, ['--dump-args', ...args], { cwd }, (error: (Error & { code?: unknown }) | null, stdout: string, stderr: string) => {
 					if (error === null) resolve(stdout);
-					else if (error.code === 'ENOENT') reject(missing());
+					else if (typeof error.code === 'string') reject(unstarted(executable, settings, error.code));
 					else reject(new ExportError(`Pandoc can't use your Pandoc arguments. It said: ${stderr.trim() || error.message}`));
 				});
 			}),
@@ -159,7 +170,7 @@ export function installedPandoc(executable: string, cwd: string, settings = SETT
 				// A pandoc that exits before reading all of stdin closes the pipe on us,
 				// and why it exited is in stderr, which `close` reports.
 				child.stdin.on('error', () => {});
-				child.on('error', (error: NodeJS.ErrnoException) => reject(error.code === 'ENOENT' ? missing() : error));
+				child.on('error', (error: NodeJS.ErrnoException) => reject(typeof error.code === 'string' ? unstarted(executable, settings, error.code) : error));
 				child.on('close', (code) => {
 					if (code === 0) resolve(stderr.trim());
 					else reject(new ExportError(pandocFailure(stderr) || stopped(code)));

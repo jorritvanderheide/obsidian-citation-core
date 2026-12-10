@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A pandoc that can't start, like a folder set where the program should be,
+  says so: "Couldn't run pandoc at …: it should be the pandoc program, not
+  the folder it's in." Before, it was blamed on your Pandoc arguments, or
+  shown as Node's own error.
 - On macOS, pandoc, xelatex and typst are found where the installers put them,
   `/usr/local/bin`, `/opt/homebrew/bin` and `/Library/TeX/texbin`, which an app
   started from the Dock doesn't have on its PATH (`findOnPath` takes the

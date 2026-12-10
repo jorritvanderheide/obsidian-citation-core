@@ -11,6 +11,7 @@ import { checkArgs, inputFiles, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readRef
 import { footnotes, wikilinked } from '../src/core/markdown';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
+import { installedPandoc, installedVersion } from '../src/pandoc';
 import { slidesOf } from '../src/core/slides';
 
 function installed(program = 'pandoc'): boolean {
@@ -889,5 +890,17 @@ describe.skipIf(!installed())('a note as slides', () => {
 		const { slides } = deck('One\n\n---\n\n```\nnever closed');
 		expect(slides).toHaveLength(2);
 		expect(slides[1]).toContain('never closed');
+	});
+});
+
+describe('a pandoc that does not run', () => {
+	it('says it found none, for a path with nothing there', async () => {
+		await expect(installedVersion(join(dir, 'no-pandoc-here'), dir, 'Settings → X')).rejects.toThrow(`Couldn't find pandoc at "${join(dir, 'no-pandoc-here')}". Check the path in Settings → X`);
+	});
+
+	it('says it should be the program, for a folder named where the program should be', async () => {
+		await expect(installedVersion(dir, dir, 'Settings → X')).rejects.toThrow('it should be the pandoc program, not the folder it\'s in');
+		await expect(installedPandoc(dir, dir, 'Settings → X').run(['--version'], '')).rejects.toThrow('it should be the pandoc program, not the folder it\'s in');
+		await expect(installedPandoc(dir, dir, 'Settings → X').dumpArgs(['--toc'])).rejects.toThrow('it should be the pandoc program, not the folder it\'s in');
 	});
 });
