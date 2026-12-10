@@ -97,6 +97,32 @@ describe('prepare', () => {
 		expect(citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 	});
 
+	it('reads the links and images of an embedded note from that note, as Obsidian does with relative paths', () => {
+		const files: Record<string, Linked> = {
+			'Literature/Marsh (2024) The Quiet Archive.md': notes['Marsh (2024) The Quiet Archive']!,
+			'Notes/My idea.md': notes['My idea']!,
+			'Chapters/fig.png': { path: 'Chapters/fig.png', file: '/v/Chapters/fig.png', frontmatter: undefined },
+			'Chapters/Part 1/Method.md': { path: 'Chapters/Part 1/Method.md', file: '/v/Chapters/Part 1/Method.md', frontmatter: {} },
+		};
+		// Obsidian's relative paths: from the folder of the note the link is in.
+		const relative: Vault = {
+			...vault,
+			resolve: (linkpath, from = 'Thesis.md') => {
+				const parts = from.split('/').slice(0, -1);
+				for (const part of linkpath.split('/')) {
+					if (part !== '..') parts.push(part);
+					else if (parts.pop() === undefined) return null;
+				}
+				const path = parts.join('/');
+				return files[path] ?? files[`${path}.md`] ?? null;
+			},
+			read: (path) => (path === 'Chapters/Part 1/Method.md' ? 'As [[../../Literature/Marsh (2024) The Quiet Archive]] and [the idea](../../Notes/My%20idea.md) show.\n\n![Figure](../fig.png)\n' : null),
+		};
+		const { markdown, citationKeys } = prepare('![[Chapters/Part 1/Method]]\n', relative, options);
+		expect(citationKeys).toEqual({ 'Literature/Marsh (2024) The Quiet Archive': 'marsh2024' });
+		expect(markdown).toBe('\nAs [[Literature/Marsh (2024) The Quiet Archive]] and [[Notes/My idea\\|the idea]] show.\n\n![Figure](<C:/v/Chapters/fig.png>)\n\n'.replace('C:/v', '/v'));
+	});
+
 	it('gives the key of a note named for a key it can\'t have, and of a Markdown link to it', () => {
 		const prepared = prepare('Quoted [[jones-2019|jones-2019, p. 12]] and [Jones](jones-2019.md).\n', vault, options);
 		expect(prepared.markdown).toContain('[[jones-2019\\|Jones]]');

@@ -6,6 +6,12 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A link or image in an embedded note leads where it leads from that note.
+  With Obsidian's links written as relative paths, a paper linked in an
+  embedded chapter, `[[../../Literature/Marsh (2024)]]`, resolved from the
+  exported note, went out as its words with your folders in them, and the
+  check didn't list it. `Vault.resolve` takes the embedded note's path as
+  a second argument, which `obsidianVault` passes on to Obsidian.
 - A PDF engine pandoc 3.7 can't find is explained too: it names the engine
   without quotes, which `explainPandocError` didn't read.
 - A pandoc path pasted with quotes around it, as Windows' Copy as path

@@ -17,8 +17,10 @@ new step goes there, in its place in the order.
    `![[note#Heading]]` the heading and its section, and `![[note#^abc]]`
    the paragraph, list item or table that block ID names. The embedded text
    loses its properties and comments first, so a comment left open in it ends
-   where it does. Embeds in it go in too, except one of a note it's already
-   inside. Its footnotes get labels of their own, so its `[^1]` stays apart
+   where it does. A link or image in it that leads somewhere else from the
+   note it goes into, like a relative path, `[[../../Literature/Marsh]]`, is
+   written as the path it leads to from the embedded note. Embeds in it go in
+   too, except one of a note it's already inside. Its footnotes get labels of their own, so its `[^1]` stays apart
    from the note's. Under a quote or list item, the text goes in under the
    same quote or item. An embed in a sentence splits the paragraph around it,
    and one in a table row is left out, since a cell can't hold a paragraph.

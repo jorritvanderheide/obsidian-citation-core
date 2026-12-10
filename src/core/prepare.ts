@@ -15,8 +15,11 @@ export interface Linked {
 
 /** What the vault answers, for the note being exported. */
 export interface Vault {
-	/** The note or file a linkpath resolves to, or null. */
-	resolve(linkpath: string): Linked | null;
+	/**
+	 * The note or file a linkpath resolves to, or null: from the note being
+	 * read, or from the note at `from`, the path of an embedded one.
+	 */
+	resolve(linkpath: string, from?: string): Linked | null;
 	/** A frontmatter block, parsed. */
 	parseYaml(yaml: string): unknown;
 	/**
@@ -117,7 +120,14 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 		const text = vault.read?.(linked.path) ?? null;
 		return text === null ? null : { path: linked.path, text };
 	};
-	const whole = vault.read ? embedNotes(visible, embedded) : visible;
+	// A link in an embedded note leads where it leads from that note.
+	const relink = (linkpath: string, from: string) => {
+		if (linkpath === '') return null;
+		const there = vault.resolve(linkpath, from);
+		if (there === null || resolve(linkpath)?.path === there.path) return null;
+		return there.path.replace(/\.md$/i, '');
+	};
+	const whole = vault.read ? embedNotes(visible, embedded, relink) : visible;
 	const prose = stripTags(dropPluginBlocks(stripBlockIds(wikilinked(whole))));
 	const targets = wikilinks(prose).map(({ words, target }) => ({ words, linkpath: linkpathOf(target).trim() }));
 	const linkOf = (linkpath: string): LinkKind => {

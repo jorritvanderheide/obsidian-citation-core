@@ -712,7 +712,7 @@ function partOf(text: string, subpath: string): string | null {
  * note that can't be read, a heading or block that isn't there, and an embed
  * in a table row, which can't hold blocks.
  */
-export function embedNotes(text: string, note: (linkpath: string) => EmbeddedNote | null): string {
+export function embedNotes(text: string, note: (linkpath: string) => EmbeddedNote | null, relink?: (linkpath: string, from: string) => string | null): string {
 	let count = 0;
 	const embed = (text: string, inside: string[]): string => {
 		let lineStart = true;
@@ -733,7 +733,8 @@ export function embedNotes(text: string, note: (linkpath: string) => EmbeddedNot
 					if (part === null) return match;
 
 					const n = ++count;
-					const labelled = outsideCode(part, (words) => words.replace(FOOTNOTE, (_: string, label: string) => `[^${label}-embed${n}]`));
+					const moved = relink ? relinked(part, found.path, relink) : part;
+					const labelled = outsideCode(moved, (words) => words.replace(FOOTNOTE, (_: string, label: string) => `[^${label}-embed${n}]`));
 					const lines = embed(labelled, [...inside, found.path])
 						.replace(/^(?:[ \t]*\r?\n)+/, '')
 						.trimEnd()
@@ -757,6 +758,38 @@ export function embedNotes(text: string, note: (linkpath: string) => EmbeddedNot
 			.join('');
 	};
 	return embed(text, []);
+}
+
+/**
+ * An embedded note's text, from the note at `from`, with each link and image
+ * that leads somewhere else from the note it goes into written so it leads
+ * where Obsidian takes it from `from`: `relink` says how, or null when it
+ * leads the same way. A link Obsidian writes as a relative path,
+ * `[[../../Literature/Marsh]]`, would lead nowhere, and a citation would be
+ * lost. The words a link shows stay; a link without words shows its new path.
+ */
+function relinked(text: string, from: string, relink: (linkpath: string, from: string) => string | null): string {
+	return outsideCode(wikilinked(text), (prose) =>
+		prose
+			.replace(/(!?\[\[)([^\]|#^]+)/g, (link: string, open: string, target: string) => {
+				// In a table row, the pipe after it is written `\|`.
+				const escaped = target.endsWith('\\');
+				const to = relink((escaped ? target.slice(0, -1) : target).trim(), from);
+				return to === null ? link : `${open}${to}${escaped ? '\\' : ''}`;
+			})
+			.replace(MARKDOWN_IMAGE, (image: string, description: string, target: string, title?: string) => {
+				const written = target.startsWith('<') ? target.slice(1, -1) : target;
+				if (written === '' || SCHEME.test(written) || written.startsWith('#')) return image;
+				let linkpath = written;
+				try {
+					linkpath = decodeURI(written);
+				} catch {
+					// A lone % is part of the name.
+				}
+				const to = relink(linkpath, from);
+				return to === null ? image : `![${description}](<${to}>${title ?? ''})`;
+			}),
+	);
 }
 
 /** `![description](path "title")`, with the path in `<…>` or not. */

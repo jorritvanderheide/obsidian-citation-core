@@ -16,15 +16,15 @@ export interface VaultApp {
 
 /**
  * The vault, as the note at `source` sees it. A link resolves as Obsidian
- * resolves it from there. An embedded note is read from disk, and never the
+ * resolves it from there, or from an embedded note, for a link in it. An embedded note is read from disk, and never the
  * note itself: Obsidian shows nothing for a note that embeds itself.
  * `parseYaml` reads a properties block, and says when it can't.
  */
 export function obsidianVault(app: VaultApp, source: string, parseYaml: (yaml: string) => unknown): Vault {
 	const adapter = app.adapter;
 	return {
-		resolve: (linkpath) => {
-			const dest = app.metadataCache.getFirstLinkpathDest(linkpath, source);
+		resolve: (linkpath, from = source) => {
+			const dest = app.metadataCache.getFirstLinkpathDest(linkpath, from);
 			if (!dest) return null;
 			return { path: dest.path, file: adapter.getFullPath(dest.path), frontmatter: app.metadataCache.getFileCache(dest)?.frontmatter };
 		},

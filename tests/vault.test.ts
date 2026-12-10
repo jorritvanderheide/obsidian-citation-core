@@ -10,7 +10,8 @@ writeFileSync(join(dir, 'Idea.md'), 'An idea.\n');
 
 const app: VaultApp = {
 	metadataCache: {
-		getFirstLinkpathDest: (linkpath) => (linkpath === 'Idea' ? { path: 'Idea.md' } : linkpath === 'Paper' ? { path: 'Literature/Paper.md' } : null),
+		getFirstLinkpathDest: (linkpath, source) =>
+			linkpath === 'Idea' ? { path: 'Idea.md' } : linkpath === 'Paper' ? { path: 'Literature/Paper.md' } : linkpath === '../Paper' && source === 'Literature/Notes/Embedded.md' ? { path: 'Literature/Paper.md' } : null,
 		getFileCache: (file) => (file.path === 'Literature/Paper.md' ? { frontmatter: { citekey: 'marsh2024' } } : null),
 	},
 	adapter: { getFullPath: (path) => join(dir, path) },
@@ -22,6 +23,9 @@ describe('obsidianVault', () => {
 	it('resolves a link as Obsidian does, with the file on disk and its properties', () => {
 		expect(vault.resolve('Paper')).toEqual({ path: 'Literature/Paper.md', file: join(dir, 'Literature/Paper.md'), frontmatter: { citekey: 'marsh2024' } });
 		expect(vault.resolve('Nowhere')).toBeNull();
+		// From an embedded note, for a link in it.
+		expect(vault.resolve('../Paper')).toBeNull();
+		expect(vault.resolve('../Paper', 'Literature/Notes/Embedded.md')?.path).toBe('Literature/Paper.md');
 	});
 
 	it('reads an embedded note, and never the note itself or one that is not there', () => {
