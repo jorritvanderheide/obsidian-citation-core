@@ -52,6 +52,21 @@ export function stylePath(value: string, home: string): string {
 	return cslPath(expandHome(value, home), join(home, 'Zotero', 'styles'));
 }
 
+/**
+ * Where the citation style a note's `csl` property names is: a bare name
+ * among the styles Zotero has installed, as for the setting, and a path from
+ * the vault, as a Word template's is, so `Styles/journal.csl` works.
+ */
+export function noteStylePath(value: string, vault: string, home: string): string {
+	return /[/\\]/.test(value) ? settingPath(value, vault, home) : stylePath(value, home);
+}
+
+/** What to say when the file a note's property names isn't there: its `csl` or its `reference-doc`. */
+export function missingNoteFile(property: 'csl' | 'reference-doc', path: string, setting: string): string {
+	const what = property === 'csl' ? 'citation style' : 'Word template';
+	return `This note's ${property} property asks for a ${what} at ${path}, and there's no file there. Fix the property, or take it out to use the ${setting} setting.`;
+}
+
 /** What to say when the bibliography a setting names isn't there. */
 export function missingBibliography(path: string, doing: 'export' | 'publish' | 'present'): string {
 	return `There's no bibliography at ${path}. Point the Bibliography setting at your Better BibTeX export, or clear it to ${doing} without citations.`;

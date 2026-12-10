@@ -39,6 +39,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
   failures: a LaTeX package that isn't installed, a font that isn't, or a
   PDF engine pandoc can't find (`explainPandocError`, `pandocFailure`).
   Pandoc's own words follow, the first lines only.
+- `noteOverrides` reads the citation style and Word template a note asks
+  for in its `csl` and `reference-doc` properties, `noteStylePath` finds
+  that style, and `missingNoteFile` says when either isn't there. Neither
+  property goes along as metadata.
 
 ## 0.6.0
 

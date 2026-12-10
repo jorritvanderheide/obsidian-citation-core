@@ -57,6 +57,18 @@ export function noteStyle(csl: string): boolean {
 }
 
 /**
+ * The citation style and Word template a note asks for in its properties,
+ * `csl` and `reference-doc`, as pandoc and Zettlr call them, or null for
+ * each it doesn't: a chapter for a supervisor in one style, a paper for a
+ * journal in another, with the journal's template. Only text counts.
+ */
+export function noteOverrides(frontmatter: unknown): { csl: string | null; referenceDoc: string | null } {
+	const properties = frontmatter !== null && typeof frontmatter === 'object' ? (frontmatter as Record<string, unknown>) : {};
+	const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+	return { csl: text(properties.csl), referenceDoc: text(properties['reference-doc']) };
+}
+
+/**
  * What pandoc's error output means, in plain words, for the failures a PDF
  * usually meets: a LaTeX package the TeX distribution doesn't have, as with
  * BasicTeX or a small MiKTeX, a font a `mainfont` of yours names that isn't

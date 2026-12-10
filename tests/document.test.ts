@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, explainPandocError, pandocFailure, type Run } from '../src/core/document';
+import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, explainPandocError, noteOverrides, pandocFailure, type Run } from '../src/core/document';
 
 describe('documentMetadata', () => {
 	it('takes the title from the heading first, then the property, then the name', () => {
@@ -21,6 +21,17 @@ describe('documentMetadata', () => {
 	it('heads the list Bibliography under a style that cites in footnotes', () => {
 		expect(documentMetadata(null, null, 'n', true)['reference-section-title']).toBe('Bibliography');
 		expect(documentMetadata({ 'reference-section-title': 'Bronnen' }, null, 'n', true)['reference-section-title']).toBe('Bronnen');
+	});
+});
+
+describe('noteOverrides', () => {
+	it('reads a note’s own style and Word template', () => {
+		expect(noteOverrides({ csl: ' ieee ', 'reference-doc': 'Templates/journal.docx', title: 'T' })).toEqual({ csl: 'ieee', referenceDoc: 'Templates/journal.docx' });
+	});
+
+	it('reads null for what a note leaves out, leaves empty, or gives as anything but text', () => {
+		expect(noteOverrides({ csl: '', 'reference-doc': ['a.docx'] })).toEqual({ csl: null, referenceDoc: null });
+		expect(noteOverrides(null)).toEqual({ csl: null, referenceDoc: null });
 	});
 });
 
