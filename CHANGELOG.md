@@ -6,6 +6,12 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- An image by reference of a file that isn't an image, `![x][r]` with
+  `[r]: Notes.md`, is left out (`obsidian.lua`). Pandoc packed the whole
+  note into a Word export, properties and comments too, as it did for
+  `![](Notes.md)` before `imageLinks` took that out. The filter now drops
+  any image of a file without an image's extension, whatever form it came
+  in.
 - A note that starts with a byte order mark, an invisible character some
   Windows editors write first, keeps its properties out of an export
   (`splitFrontmatter`). Embedded, its properties went out as text.

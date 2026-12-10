@@ -398,6 +398,15 @@ function markdown(input: string): string {
 }
 
 describe.skipIf(!installed())('obsidian.lua', () => {
+	it('leaves out an image of a file that is no image, by reference too, and keeps an image', () => {
+		writeFileSync(join(dir, 'secret.md'), '---\nreviewer: Ann\n---\nPrivate. %%mine%%\n');
+		expect(markdown('See ![x][r] and ![y][p].\n\n[r]: secret.md\n[p]: bed.png\n')).toBe('See and ![y](bed.png).\n');
+		const output = join(dir, 'packed.docx');
+		const args = exportArgs('md', { obsidian, filter, afterCiteproc, template, metadata, bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output });
+		execFileSync('pandoc', [...args.filter((arg) => !/^--(to|template|standalone|shift)/.test(arg)), '--to=docx'], { input: '![x][r]\n\n[r]: secret.md\n' });
+		expect(readFileSync(output).includes('word/media/')).toBe(false);
+	});
+
 	it('exports a callout as a quote under its title in bold', () => {
 		expect(markdown('> [!note]- My *title*\n> Body [[a]].\n')).toBe('> **My *title***\\\n> Body (A 2024).\n\nA, Ann. 2024. *First*.\n');
 	});

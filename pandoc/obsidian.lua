@@ -8,6 +8,24 @@ local function marker(el)
   return el ~= nil and el.t == 'Str' and el.text:match('^%[![^%]]+%][+-]?$') ~= nil
 end
 
+--- What a file is when it is an image, by its extension: `IMAGE` in
+--- `src/core/markdown.ts`.
+local IMAGES = { avif = true, bmp = true, gif = true, jpg = true, jpeg = true, png = true, svg = true, webp = true }
+
+--- An image of a file that isn't one, which `imageLinks` can't see: one by
+--- reference, `![x][r]` with `[r]: Notes.md`, or in a form it doesn't read.
+--- Pandoc would find the file in the vault and pack it into a Word document
+--- as it is, a note with its properties and comments. Gone, as
+--- `imageLinks` takes out `![](Notes.md)`. An address with a scheme stays,
+--- and a Windows drive is no scheme.
+function Image(image)
+  local src = image.src
+  if src:match('^%a[%w+.-]+:') then return nil end
+  local extension = src:match('%.(%w+)$')
+  if extension ~= nil and IMAGES[extension:lower()] then return nil end
+  return {}
+end
+
 --- A callout, `> [!note] Title`, which pandoc reads as a quote whose first
 --- paragraph opens with the marker, the title running to the first line break.
 --- The quote stays, with the title in bold on its first line and the type
