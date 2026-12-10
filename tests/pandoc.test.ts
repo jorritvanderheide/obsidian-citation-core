@@ -504,25 +504,26 @@ describe.skipIf(!installed())('a line break', () => {
 
 // Obsidian shows a backslash before a letter as it is, as CommonMark does.
 // Read as raw TeX, `\slash` was a command and went missing from every export.
-describe.skipIf(!installed())('a backslash', () => {
-	const exported = (format: 'md' | 'tex', input: string) => {
-		const output = join(dir, `backslash.${format}`);
-		execFileSync('pandoc', pandocArgs(format, { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
-		return readFileSync(output, 'utf8');
-	};
+/** What a note gives the LaTeX of a PDF: the PDF's arguments, written out as LaTeX. */
+function latexOf(input: string, name: string): string {
+	const output = join(dir, `${name}.tex`);
+	execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
+	return readFileSync(output, 'utf8');
+}
 
+describe.skipIf(!installed())('a backslash', () => {
 	it('before a word or in a path exports as written', () => {
 		expect(cite('Back\\slash and C:\\path\\x.')).toBe('Back\\slash and C:\\path\\x.');
-		expect(exported('tex', 'See C:\\path\\x and \\newpage here.\n').replace(/\s+/g, ' ')).toBe('See C:\\textbackslash path\\textbackslash x and \\textbackslash newpage here. ');
+		expect(latexOf('See C:\\path\\x and \\newpage here.\n', 'backslash').replace(/\s+/g, ' ')).toBe('See C:\\textbackslash path\\textbackslash x and \\textbackslash newpage here. ');
 	});
 
-	it('still reaches LaTeX as a command in a raw block, which is how to write one now', () => {
-		expect(exported('tex', 'Before.\n\n`\\newpage`{=latex}\n\nAfter.\n')).toBe('Before.\n\n\\newpage\n\nAfter.\n');
+	it('still reaches a PDF as a command in a raw block, which is how to write one now', () => {
+		expect(latexOf('Before.\n\n`\\newpage`{=latex}\n\nAfter.\n', 'raw')).toBe('Before.\n\n\\newpage\n\nAfter.\n');
 	});
 });
 
 describe.skipIf(!installed())('a highlight', () => {
-	const exported = (format: 'md' | 'tex') => {
+	const exported = (format: 'md') => {
 		const output = join(dir, `marked.${format}`);
 		execFileSync('pandoc', pandocArgs(format, { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: 'Some ==marked== text.\n' });
 		return readFileSync(output, 'utf8');
@@ -532,8 +533,8 @@ describe.skipIf(!installed())('a highlight', () => {
 		expect(exported('md')).toBe('Some ==marked== text.\n');
 	});
 
-	it('is plain text in a LaTeX body, whose class need not load soul', () => {
-		expect(exported('tex')).toBe('Some marked text.\n');
+	it('is plain text in a PDF, as its LaTeX need not load soul', () => {
+		expect(latexOf('Some ==marked== text.\n', 'marked')).toBe('Some marked text.\n');
 	});
 });
 

@@ -29,6 +29,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
   are, and the resource path is joined with Node's `path.delimiter`. A
   missing pandoc says how to install it. What stays of `core/built-in.ts` is
   in `core/installed.ts`, with `TESTED_PANDOC` and `pandocExecutable`.
+- **The LaTeX export is gone.** `Format` is Word, PDF or Markdown, and
+  `styled` with it, since every format now renders citations with citeproc.
+  `--natbib` and `--biblatex` in your arguments, left from it, are still
+  taken out, so they don't stop a PDF.
 - `installedStyles` lists the styles in Zotero's styles folder by title,
   with the name the citation style setting takes, and `styleTitle` reads a
   style's title.

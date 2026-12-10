@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, explainPandocError, noteOverrides, pandocFailure, pdfEngineIn, choosePdfEngine, type Run } from '../src/core/document';
+import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styleTitle, explainPandocError, noteOverrides, pandocFailure, pdfEngineIn, choosePdfEngine, type Run } from '../src/core/document';
 
 describe('documentMetadata', () => {
 	it('takes the title from the heading first, then the property, then the name', () => {
@@ -117,12 +117,6 @@ describe('noteStyle', () => {
 	});
 });
 
-describe('styled', () => {
-	it('is every format but LaTeX, whose class styles its citations', () => {
-		expect((['docx', 'pdf', 'md', 'tex'] as const).map(styled)).toEqual([true, true, true, false]);
-	});
-});
-
 describe('lineBreaks', () => {
 	it('breaks lines unless strict line breaks are on, which by default they are not', () => {
 		expect([null, {}, { strictLineBreaks: false }, 'broken'].map(lineBreaks)).toEqual([true, true, true, true]);
@@ -205,7 +199,6 @@ describe('pandocArgs', () => {
 	it('clears the paths after citeproc, which is the last to need them', () => {
 		const args = pandocArgs('docx', run);
 		expect(args.indexOf('--lua-filter=/tmp/a.lua')).toBeGreaterThan(args.indexOf('--citeproc'));
-		expect(pandocArgs('tex', run)).not.toContain('--lua-filter=/tmp/a.lua');
 	});
 
 	it('reads one newline as a line break when Obsidian does', () => {
@@ -225,8 +218,6 @@ describe('pandocArgs', () => {
 		expect(args.indexOf('--filter')).toBeGreaterThan(args.indexOf('--lua-filter=/tmp/f.lua'));
 		expect(args.indexOf('--filter')).toBeLessThan(args.indexOf('--citeproc'));
 		expect(args.at(-1)).toBe('--output=/out/n.docx');
-		const tex = pandocArgs('tex', { ...run, extra: ['--toc'] });
-		expect(tex.indexOf('--toc')).toBeLessThan(tex.indexOf('--natbib'));
 	});
 
 	it('passes a style when there is one', () => {
@@ -295,21 +286,7 @@ describe('pandocArgs', () => {
 		expect(pandocArgs('docx', run).some((arg) => arg.startsWith('--template') || arg.startsWith('--shift'))).toBe(false);
 	});
 
-	it('leaves LaTeX citations to the class: natbib, no citeproc, no style', () => {
-		const args = pandocArgs('tex', { ...run, csl: '/s/apa.csl' });
-		expect(args).toContain('--natbib');
-		expect(args).not.toContain('--citeproc');
-		expect(args.some((arg) => arg.startsWith('--csl'))).toBe(false);
-	});
-
-	it('writes biblatex commands in LaTeX when your arguments ask for them', () => {
-		const args = pandocArgs('tex', { ...run, extra: ['--biblatex'] });
-		expect(args).toContain('--biblatex');
-		expect(args).not.toContain('--natbib');
-		expect(pandocArgs('tex', { ...run, extra: ['--natbib'] }).filter((arg) => arg === '--natbib')).toHaveLength(1);
-	});
-
-	it('keeps LaTeX citation commands out of the formats citeproc renders', () => {
+	it('keeps LaTeX citation commands, left from the LaTeX export in your arguments, out', () => {
 		for (const format of ['docx', 'pdf', 'md'] as const) {
 			const args = pandocArgs(format, { ...run, extra: ['--biblatex', '--toc', '--natbib'] });
 			expect(args).toContain('--toc');

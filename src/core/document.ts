@@ -1,18 +1,12 @@
 // What pandoc is asked to make: the document's metadata and the command line.
 
-export type Format = 'docx' | 'pdf' | 'md' | 'tex';
+export type Format = 'docx' | 'pdf' | 'md';
 
 export const FORMATS: Record<Format, { name: string; extension: string }> = {
 	docx: { name: 'Word', extension: 'docx' },
 	pdf: { name: 'PDF', extension: 'pdf' },
 	md: { name: 'Markdown', extension: 'md' },
-	tex: { name: 'LaTeX', extension: 'tex' },
 };
-
-/** Whether a format renders its citations in a style. LaTeX leaves them to the journal's class. */
-export function styled(format: Format): boolean {
-	return format !== 'tex';
-}
 
 /**
  * The frontmatter keys pandoc makes something of, and the only ones passed on.
@@ -209,16 +203,11 @@ function reading(run: Pick<Run, 'hardLineBreaks' | 'metadata' | 'obsidian' | 'fi
  * The order matters: pandoc runs filters and citeproc in the order they are
  * given, and citeproc can only resolve citations the filter has already made.
  *
- * - Word, PDF and Markdown render citations and a reference list with
- *   citeproc, in the chosen style.
+ * - Every format renders citations and a reference list with citeproc, in
+ *   the chosen style.
  * - Markdown has its title as a heading on top, and every other heading,
  *   References too, a level under it. Shifted by pandoc rather than in
  *   `liftHeadings`, because citeproc adds References after the note is read.
- * - LaTeX is a body to paste into a journal's or conference's class, with the
- *   `\cite` commands intact so its own bibliography style formats them. No
- *   style is applied, because the class decides. Natbib's commands, unless
- *   your arguments ask for biblatex's, whose `\autocite` is a footnote in a
- *   class with a footnote style.
  */
 export function pandocArgs(format: Format, run: Run): string[] {
 	const args = reading(run);
@@ -242,20 +231,16 @@ export function pandocArgs(format: Format, run: Run): string[] {
 
 	// Yours after these, so an option of yours wins over its default here, and
 	// before citeproc, so a filter of yours, such as pandoc-crossref, runs where
-	// it has to: after these filters and before citations are rendered. LaTeX's
-	// citation commands only for LaTeX: the other formats render citations with
-	// citeproc, and a PDF would stop at a bibliography its LaTeX never had.
-	args.push(...(styled(format) ? run.extra.filter((arg) => !CITATION_COMMANDS.includes(arg)) : run.extra));
+	// it has to: after these filters and before citations are rendered. Not
+	// LaTeX's citation commands, left from the LaTeX export in someone's
+	// arguments: citations are rendered with citeproc, and a PDF would stop at
+	// a bibliography its LaTeX never had.
+	args.push(...run.extra.filter((arg) => !CITATION_COMMANDS.includes(arg)));
 
-	if (styled(format)) {
-		// Citeproc needs the paths, and the file never does: the Word writer
-		// would keep them as properties, user name and all.
-		args.push('--citeproc', `--lua-filter=${run.afterCiteproc}`);
-		if (run.csl) args.push(`--csl=${run.csl}`);
-	} else {
-		if (!run.extra.some((arg) => CITATION_COMMANDS.includes(arg))) args.push('--natbib');
-		args.push('--to=latex');
-	}
+	// Citeproc needs the paths, and the file never does: the Word writer would
+	// keep them as properties, user name and all.
+	args.push('--citeproc', `--lua-filter=${run.afterCiteproc}`);
+	if (run.csl) args.push(`--csl=${run.csl}`);
 
 	args.push(`--output=${run.output}`);
 	return args;
@@ -263,7 +248,7 @@ export function pandocArgs(format: Format, run: Run): string[] {
 
 const RAGGED_FOOTNOTES = '\\makeatletter\\AtBeginDocument{\\let\\dc@makefntext\\@makefntext\\renewcommand\\@makefntext[1]{\\dc@makefntext{\\raggedright#1}}}\\makeatother';
 
-/** The options that choose LaTeX's citation commands. */
+/** The options that chose LaTeX's citation commands, for the LaTeX export there was. */
 const CITATION_COMMANDS = ['--natbib', '--biblatex'];
 
 /**
