@@ -464,7 +464,13 @@ export function stripTags(text: string): string {
 	return outsideCode(lines, (prose) =>
 		prose
 			.split(/(\[\[(?:[^\]]|\](?!\]))*\]\])/)
-			.map((part, i) => (i % 2 === 1 ? part : part.replace(TAG, (tag: string, before: string, body: string) => (isTag(body) ? before + body : tag))))
+			.map((part, i) =>
+				i % 2 === 1
+					? part
+					: // A piece after a link starts where the link ends, which is no start
+						// of a line: `[[Marsh]]#draft` has no tag in it.
+						part.replace(TAG, (tag: string, before: string, body: string, at: number) => (isTag(body) && !(i > 0 && at === 0) ? before + body : tag)),
+			)
 			.join(''),
 	);
 }

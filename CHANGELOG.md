@@ -6,6 +6,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A `#` straight after a link stays, `[[Marsh]]#draft`: since tags are read
+  outside links, the piece after a link counted as the start of a line.
 - A key with spaces around it in a link, `[[ marsh2024 ]]`, cites: the filter
   trims it as it trims a linkpath. Before, it was neither cited nor listed.
 - No citation goes missing from the check when `prepare`'s scan and pandoc
