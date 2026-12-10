@@ -45,6 +45,35 @@ local keys = {}
 --- plugin: `[[Marsh (2024) The Quiet Archive]]` cites the key its note has.
 local paper_keys = {}
 
+--- The characters JavaScript's `trim` takes off, by code point, so a linkpath
+--- here is the one the plugin names in `citation-keys`: `linkpathOf` and
+--- `trim` in `core/prepare.ts`.
+local SPACES = {}
+for _, code in ipairs({ 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF }) do SPACES[code] = true end
+for code = 0x2000, 0x200A do SPACES[code] = true end
+
+--- Text without those characters at either end. Text that isn't UTF-8 is
+--- trimmed of ASCII spaces only.
+local function trim(text)
+  local codes = {}
+  local ok = pcall(function()
+    for at, code in utf8.codes(text) do codes[#codes + 1] = { at = at, code = code } end
+  end)
+  if not ok then return (text:match('^%s*(.-)%s*$')) end
+  local first, last = 1, #codes
+  while first <= last and SPACES[codes[first].code] do first = first + 1 end
+  while last >= first and SPACES[codes[last].code] do last = last - 1 end
+  if first > last then return '' end
+  local stop = last < #codes and codes[last + 1].at - 1 or #text
+  return text:sub(codes[first].at, stop)
+end
+
+--- A link's linkpath, as the plugin names it: without a heading or block
+--- reference, and trimmed.
+local function linkpath_of(target)
+  return trim((target:gsub('[#^].*$', '')))
+end
+
 --- Where to write the report for the plugin's check, and what goes in it:
 --- every wikilink turned into words, with the key it was read as.
 local report_to = nil
@@ -109,7 +138,7 @@ local function load(meta)
       file:close()
       if ok and type(map) == 'table' then
         for linkpath, key in pairs(map) do
-          if type(linkpath) == 'string' and type(key) == 'string' then paper_keys[linkpath] = key end
+          if type(linkpath) == 'string' and type(key) == 'string' then paper_keys[trim(linkpath)] = key end
         end
       end
     end
@@ -254,9 +283,7 @@ local function link(el)
   -- What a reader can follow stays a link, even when its last part names a
   -- paper: `https://github.com/x/smith2020` is a web page.
   if reachable(el, target) then return nil end
-  -- The linkpath, as the plugin names it: without a heading or block
-  -- reference, and without spaces around it.
-  local linkpath = target:gsub('[#^].*$', ''):match('^%s*(.-)%s*$')
+  local linkpath = linkpath_of(target)
   local name = key_of(target)
   local key = paper_keys[linkpath] or name
   if keys[key] then

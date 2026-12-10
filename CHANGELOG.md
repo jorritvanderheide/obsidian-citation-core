@@ -51,6 +51,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
   that made it a paper is gone. `checkArgs` passes your Pandoc arguments too, so a
   `--bibliography` there counts, and `isBibFile` says whether a file is one
   the filter reads keys from.
+  The filter trims a linkpath the way JavaScript's `trim` does, as `prepare`
+  names it, so a link with a no-break space around its name finds its key,
+  and a generated test holds `prepare` and the filter to each other on
+  hundreds of links in every form Obsidian writes.
 - `installedStyles` lists the styles in Zotero's styles folder by title,
   with the name the citation style setting takes, and `styleTitle` reads a
   style's title.

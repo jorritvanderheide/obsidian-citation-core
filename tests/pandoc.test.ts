@@ -10,6 +10,7 @@ import { lostCitations, nearKey, readLostReport } from '../src/core/citations';
 import { checkArgs, inputFiles, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, refused, slideArgs } from '../src/core/document';
 import { footnotes, wikilinked } from '../src/core/markdown';
 import { prepare, type Vault } from '../src/core/prepare';
+import { random } from './random';
 import { slidesOf } from '../src/core/slides';
 
 function installed(program = 'pandoc'): boolean {
@@ -293,6 +294,87 @@ describe.skipIf(!installed())('the check before a run', () => {
 		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata, citationKeys, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], lost, output: join(dir, 'picker.json') }), { input: 'x\n' });
 		const keys = readLostReport(readFileSync(lost, 'utf8')).keys;
 		for (const entry of bibEntries(readFileSync(bib, 'utf8'))) expect(keys).toContain(entry.key);
+	});
+});
+
+// The same rules on links made up from a seed, many at once, through what a
+// plugin does: `prepare` reads the vault and names each paper note's key, and
+// the filter, the only place that decides what cites, cites it. One note,
+// one link to a paragraph, so pandoc runs once.
+describe.skipIf(!installed())('prepare and the filter, on generated links', () => {
+	const r = random(20261210);
+	const letters = 'abcdefghijklmnopqrstuvwxyz';
+	const word = () => Array.from({ length: r.int(2, 7) }, () => letters[r.int(0, 25)]).join('');
+	// A note's name: words, with what note names have, and spaces around it
+	// that a link can have too, no-break ones among them.
+	const name = () =>
+		[
+			r.pick(['', ' ', '\u00A0']),
+			Array.from({ length: r.int(1, 4) }, () => r.pick([word, () => `(${word()})`, () => `${word()},`, () => `${word()}'s`, () => 'é' + word(), () => String(r.int(1900, 2030))])).join(r.pick([' ', ' - ', ' '])),
+			r.pick(['', ' ', '\u00A0']),
+		].join('');
+	const key = () => [word(), r.pick(['', ':', '_', '-', '/']), String(r.int(1900, 2030)), r.pick(['', 'a', 'b'])].join('');
+
+	it('cites every paper prepare names, every key, and turns the rest into words it reports', () => {
+		const papers = new Map<string, string>();
+		const keys = new Set<string>();
+		const paragraphs: { text: string; cites: string | null; lost: boolean }[] = [];
+		for (let i = 0; i < 400; i++) {
+			const kind = r.pick(['paper', 'key', 'nothing'] as const);
+			const page = r.pick(['', '#p. 12', '#^block', '#Claim']);
+			if (kind === 'paper') {
+				// Two notes can't share a name in one folder.
+				let note = name();
+				while (papers.has(note.trim()) || note.trim() === '') note = name();
+				const cite = key();
+				papers.set(note.trim(), cite);
+				keys.add(cite);
+				const written = r.pick([note, `Literature/${note.trim()}`, `Literature/${note.trim()}.md`]);
+				const alias = r.pick(['', '|label', `|see ${note.trim()}, p. 4`]);
+				paragraphs.push({ text: `[[${written}${page}${alias}]]`, cites: cite, lost: false });
+			} else if (kind === 'key') {
+				const cite = key();
+				keys.add(cite);
+				paragraphs.push({ text: `[[${r.pick([cite, '@' + cite])}${page}${r.pick(['', `|${cite}, p. 4`, '|-' + cite])}]]`, cites: cite, lost: false });
+			} else {
+				paragraphs.push({ text: `[[${name().trim() || word()}${page}]]`, cites: null, lost: true });
+			}
+		}
+		// A short name drawn for a link to nothing can be a paper note's or a key
+		// drawn later: then it cites, as it should.
+		for (const p of paragraphs.filter((each) => each.lost)) {
+			const linkpath = p.text.slice(2, -2).replace(/[#^].*$/, '').trim();
+			const cite = papers.get(linkpath) ?? (keys.has(linkpath) ? linkpath : undefined);
+			if (cite !== undefined) Object.assign(p, { cites: cite, lost: false });
+		}
+		const bibliography = join(dir, 'generated.bib');
+		writeFileSync(bibliography, [...keys].map((k) => `@book{${k}, author={A, Ann}, title={T}, year={2001}}\n`).join(''));
+		const vault: Vault = {
+			resolve: (linkpath) => {
+				const note = linkpath.replace(/^Literature\//, '').replace(/\.md$/, '');
+				const cite = papers.get(note);
+				return cite === undefined ? null : { path: `Literature/${note}.md`, file: `/v/Literature/${note}.md`, frontmatter: { citekey: cite } };
+			},
+			parseYaml: () => ({}),
+		};
+		const prepared = prepare(paragraphs.map((p) => p.text).join('\n\n') + '\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const map = join(dir, 'generated-keys.json');
+		const lost = join(dir, 'generated-lost.json');
+		const output = join(dir, 'generated.json');
+		writeFileSync(map, JSON.stringify(prepared.citationKeys));
+		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata, citationKeys: map, bibliography, hardLineBreaks: false, resourcePath: dir, extra: [], lost, output }), { input: prepared.markdown, maxBuffer: 1 << 26 });
+		const blocks = (JSON.parse(readFileSync(output, 'utf8')) as { blocks: { c: Inline[] }[] }).blocks;
+		expect(blocks).toHaveLength(paragraphs.length);
+		const cited = blocks.map(({ c }) => {
+			const cite = c.find((inline) => inline.t === 'Cite');
+			return cite ? ((cite.c as [Citation[]])[0][0]?.citationId ?? null) : null;
+		});
+		const wrong = paragraphs.map((p, i) => ({ text: p.text, expected: p.cites, cited: cited[i] })).filter(({ expected, cited: got }) => expected !== got);
+		expect(wrong.slice(0, 5)).toEqual([]);
+		// Every link to nothing is in the report, by the linkpath prepare reads it as.
+		const reported = new Set(readLostReport(readFileSync(lost, 'utf8')).lost.map((entry) => entry.target));
+		const missed = paragraphs.filter((p) => p.lost).map((p) => p.text.slice(2, -2).replace(/[#^].*$/, '').trim()).filter((linkpath) => !reported.has(linkpath));
+		expect(missed.slice(0, 5)).toEqual([]);
 	});
 });
 
