@@ -553,6 +553,13 @@ describe('embedNotes', () => {
 		expect(embedNotes('![[Other#^code1]]\n\nAfter here.\n', (path) => (path === 'Other' ? { path: 'Other.md', text: other } : null))).toBe('\n```python\nx = 1\n\ny = 2\n```\n\n\nAfter here.\n');
 	});
 
+	it('takes a paragraph right under a code block without any of the code', () => {
+		const other = '```\na\n\nb\n```\nThe finding holds. ^find\n\n```\nc\n```\n\n^alone\n';
+		const found = (path: string) => (path === 'Other' ? { path: 'Other.md', text: other } : null);
+		expect(embedNotes('![[Other#^find]]\n', found)).toBe('\nThe finding holds. ^find\n\n');
+		expect(embedNotes('![[Other#^alone]]\n', found)).toBe('\n```\nc\n```\n\n');
+	});
+
 	const vault: Record<string, string> = {
 		Method: '---\ntags: [draft]\n---\nWe asked people. %%ask Ann%%\n\nThen we counted.\n',
 		Draft: '# Draft\n\nIntro.\n\n## Method\n\nWe asked.\n\n### Detail\n\nIn May.\n\n## Results\n\nIt worked.\n\n```\n## Method\n```\n',

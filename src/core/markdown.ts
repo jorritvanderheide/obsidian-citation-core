@@ -668,7 +668,7 @@ function partOf(text: string, subpath: string): string | null {
 			while (from > 0 && kinds[from - 1]?.kind === 'in fence') from--;
 			if (from > 0 && kinds[from - 1]?.kind === 'fence') from--;
 		} else {
-			while (from > 0 && !blank(lines[from - 1]!)) from--;
+			while (from > 0 && !blank(lines[from - 1]!) && prose(from - 1)) from--;
 		}
 		return lines.slice(from, to).join('');
 	}
@@ -684,7 +684,9 @@ function partOf(text: string, subpath: string): string | null {
 	}
 	if (HEADING.test(line)) return line;
 	let from = at;
-	while (from > 0 && !blank(lines[from - 1]!) && !HEADING.test(lines[from - 1]!)) from--;
+	// Not into a code block right above, which ends the paragraph as a heading
+	// does: half of it would go in, and turn the rest of the note into code.
+	while (from > 0 && !blank(lines[from - 1]!) && !HEADING.test(lines[from - 1]!) && prose(from - 1)) from--;
 	return lines.slice(from, at + 1).join('');
 }
 

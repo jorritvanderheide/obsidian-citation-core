@@ -6,6 +6,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A block embed of a paragraph right under a code block, `![[note#^id]]`,
+  takes the paragraph only. It took the code block's second half too, and
+  the rest of the note then read as code: its tags, images and paper links
+  went out as written, a PDF it embedded went into a Word file, and the
+  check listed a paper as missing from the bibliography.
 - `obsidianVault(app, source, parseYaml)` answers `prepare`'s questions about the
   vault from Obsidian, which each plugin wrote out alike. It names only the
   parts of Obsidian it uses, by their shape.
