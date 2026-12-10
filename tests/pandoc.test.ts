@@ -5,13 +5,12 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { TESTED_PANDOC } from '../src/core/installed';
-import { bibKeys, keyOf, renameInAlias } from '../src/core/citations';
-import { inputFiles, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, refused, slideArgs } from '../src/core/document';
-import { footnotes, wikilinked, wikilinks } from '../src/core/markdown';
-import { prepare } from '../src/core/prepare';
+import { bibEntries } from '../src/core/bibliography';
+import { lostCitations, nearKey, readLostReport } from '../src/core/citations';
+import { checkArgs, inputFiles, MARKDOWN_TEMPLATE, pandocArgs, postArgs, readReferences, refused, slideArgs } from '../src/core/document';
+import { footnotes, wikilinked } from '../src/core/markdown';
+import { prepare, type Vault } from '../src/core/prepare';
 import { slidesOf } from '../src/core/slides';
-import { isLocator } from '../src/core/writing';
-import { random } from './random';
 
 function installed(program = 'pandoc'): boolean {
 	try {
@@ -31,6 +30,8 @@ const fonts = join(process.cwd(), 'fonts');
 writeFileSync(template, MARKDOWN_TEMPLATE);
 const metadata = join(dir, 'metadata.json');
 writeFileSync(metadata, '{}');
+const citationKeys = join(dir, 'citation-keys.json');
+writeFileSync(citationKeys, '{}');
 const bib = join(dir, 'library.bib');
 writeFileSync(bib, '@article{a,\n  author = {A, Ann},\n  title = {First},\n  year = {2024}\n}\n@article{b,\n  author = {B, Bob},\n  title = {Second},\n  year = {2025}\n}\n@article{smith:2017,\n  author = {Smith, Sam},\n  title = {Colons},\n  year = {2017}\n}\n@article{jones/2019,\n  author = {Jones, Jo},\n  title = {Slashes},\n  year = {2019}\n}\n');
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -70,7 +71,7 @@ describe.skipIf(!installed())('the options Due Credit refuses', () => {
 /** The body of a one-paragraph note, cited and rendered to plain text. */
 function cite(markdown: string): string {
 	const output = join(dir, 'out.md');
-	const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+	const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
 	execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain', '--wrap=none'], { input: markdown });
 	return readFileSync(output, 'utf8').split('\n')[0] ?? '';
 }
@@ -153,8 +154,13 @@ type Inline = { t: string; c?: unknown };
 type Citation = { citationId: string; citationPrefix: Inline[]; citationSuffix: Inline[]; citationMode: { t: string } };
 
 /** The first citation the filter alone makes of a paragraph, or null. */
-function filtered(markdown: string, bibliography = bib): { key: string; prefix: string; suffix: string; mode: string } | null {
+function filtered(markdown: string, bibliography = bib, keys?: Record<string, string>): { key: string; prefix: string; suffix: string; mode: string } | null {
 	const args = ['--from=markdown+wikilinks_title_after_pipe', `--lua-filter=${filter}`, `--bibliography=${bibliography}`, '--to=json'];
+	if (keys) {
+		const map = join(dir, 'filtered-keys.json');
+		writeFileSync(map, JSON.stringify(keys));
+		args.push(`--metadata=citation-keys=${map}`);
+	}
 	const json = JSON.parse(execFileSync('pandoc', args, { input: markdown }).toString()) as { blocks: { c: Inline[] }[] };
 	const cite = json.blocks[0]?.c.find((inline) => inline.t === 'Cite');
 	const first = (cite?.c as [Citation[]] | undefined)?.[0][0];
@@ -184,13 +190,12 @@ describe.skipIf(!installed())('a bare @word', () => {
 	});
 });
 
-describe.skipIf(!installed())('one rule, written twice', () => {
+describe.skipIf(!installed())('what the filter reads', () => {
 	// An entry can have its key on the line after the brace, and pandoc can be
 	// given a list of bibliographies: in pandoc 3 that list is no MetaList.
-	it('reads an entry split over lines, and every bibliography given, as bibKeys and pandoc do', () => {
+	it('reads an entry split over lines, and every bibliography given', () => {
 		const split = join(dir, 'split.bib');
 		writeFileSync(split, '@article{\n  split,\n  author = {Split, Sam},\n  title = {T},\n  year = {2019}\n}\n');
-		expect([...bibKeys(readFileSync(split, 'utf8'))]).toEqual(['split']);
 		expect(filtered('[[split]]', split)?.key).toBe('split');
 		expect(filtered('As @split says', split)?.key).toBe('split');
 		const args = ['--from=markdown+wikilinks_title_after_pipe', `--lua-filter=${filter}`, `--bibliography=${bib}`, `--bibliography=${split}`, '--to=json'];
@@ -201,224 +206,93 @@ describe.skipIf(!installed())('one rule, written twice', () => {
 
 	// A byte order mark counts only at the start of the file, the type is
 	// letters and digits, and a space is an ASCII one.
-	it('reads the same keys as bibKeys from a byte order mark, an odd type and a no-break space', () => {
+	it('reads a byte order mark only at the start, an odd type not at all, and a no-break space as part of the key', () => {
 		const odd = join(dir, 'odd.bib');
 		writeFileSync(odd, '\uFEFF@book{first, title={F}, author={F, Fay}, year={2001}}\n\uFEFF@book{bommed, title={B}, author={B, Bo}, year={2002}}\n@my_type{under, title={U}, author={U, Ute}, year={2003}}\n@book{nb\u00A0sp, title={N}, author={N, Ned}, year={2004}}\n');
-		const keys = bibKeys(readFileSync(odd, 'utf8'));
-		expect([...keys]).toEqual(['first', 'nb\u00A0sp']);
-		for (const key of ['first', 'bommed', 'under', 'nb\u00A0sp']) expect(filtered(`[[${key}]]`, odd)?.key === key).toBe(keys.has(key));
+		for (const key of ['first', 'nb\u00A0sp']) expect(filtered(`[[${key}]]`, odd)?.key).toBe(key);
+		for (const key of ['bommed', 'under']) expect(filtered(`[[${key}]]`, odd)).toBeNull();
 	});
 
-	it.each(['a', 'Literature/a', 'Literature/a.md', 'a#p. 12', 'a#^block', '@a', 'Literature/@a.md#Claim', '@@a', 'a.pdf', 'ab', 'a.md.md', 'Notes/b a'])(
-		'[[%s]] is a citation in the filter exactly when keyOf names the key',
-		(target) => {
-			expect(filtered(`[[${target}]]`)?.key ?? null).toBe(keyOf(target) === 'a' ? 'a' : null);
-		},
-	);
-
-	it('[[smith:2017]] is a citation in the filter, as keyOf names it, a colon and all', () => {
-		expect(filtered('[[smith:2017]]')?.key).toBe(keyOf('smith:2017'));
+	it.each(['a', 'Literature/a', 'Literature/a.md', 'a#p. 12', 'a#^block', '@a', 'Literature/@a.md#Claim'])('[[%s]] cites a', (target) => {
+		expect(filtered(`[[${target}]]`)?.key).toBe('a');
 	});
 
-	it('[[jones/2019]] is a citation in the filter, as keyOf names it given the keys', () => {
-		expect(filtered('[[jones/2019]]')?.key).toBe(keyOf('jones/2019', bibKeys(readFileSync(bib, 'utf8'))));
-		expect(filtered('[[Literature/a]]')?.key).toBe(keyOf('Literature/a', bibKeys(readFileSync(bib, 'utf8'))));
+	it.each(['@@a', 'a.pdf', 'ab', 'a.md.md', 'Notes/b a'])('[[%s]] cites nothing', (target) => {
+		expect(filtered(`[[${target}]]`)).toBeNull();
 	});
-
-	// Where `renameInAlias` finds the key is where `spelled` splits the alias.
-	it.each(['a', 'see a, p. 4', '-a, p. 4', 'see -a', '@a', 'see @a, p. 4', '-@a', 'about a; b', 'aa a', 're-a', 'me@a', 'ab', 'a.', 'see (a)', 'Smith and Jones', 'see\u00A0a'])(
-		'[[a|%s]] is read around the key where renameInAlias finds it',
-		(alias) => {
-			const renamed = renameInAlias(alias, 'a', 'Z');
-			let at = 0;
-			while (at < alias.length && alias[at] === renamed[at]) at++;
-			let start = alias[at - 1] === '@' ? at - 1 : at;
-			const suppressed = renamed !== alias && alias[start - 1] === '-';
-			if (suppressed) start--;
-			expect(filtered(`[[a|${alias}]]`)).toEqual(
-				renamed === alias
-					? { key: 'a', prefix: '', suffix: '', mode: 'NormalCitation' }
-					: { key: 'a', prefix: alias.slice(0, start).trim(), suffix: alias.slice(at + 1).trimEnd(), mode: suppressed ? 'SuppressAuthor' : 'NormalCitation' },
-			);
-		},
-	);
 });
 
-// The same rules on inputs made up from a seed, many at once: every link is a
-// paragraph of one note, so pandoc runs once.
-type Found = { key: string; prefix: string; suffix: string; mode: string } | { words: string };
+// A link to a paper note under another name cites the key the note has, which
+// the plugin reads in the vault and gives the filter (`citation-keys`).
+describe.skipIf(!installed())('a link to a paper note under another name', () => {
+	const keys = { 'Marsh (2024) The Quiet Archive': 'a', oldkey: 'b', '@oldkey': 'b', 'Literature/oldkey.md': 'b' };
 
-/** The text of some inlines, as `pandoc.utils.stringify` gives it. */
-function plain(value: unknown): string {
-	if (Array.isArray(value)) return value.map(plain).join('');
-	if (!value || typeof value !== 'object') return '';
-	const node = value as Inline;
-	if (node.t === 'Str') return node.c as string;
-	if (node.t === 'Space' || node.t === 'SoftBreak') return ' ';
-	if (node.t === 'Cite' || node.t === 'Link') return plain((node.c as unknown[])[1]);
-	return plain(node.c);
-}
-
-/** What the filter makes of each paragraph: the citation it is, or its words. */
-function filteredEach(paragraphs: string[], bibliographies: string[]): Found[] {
-	const args = ['--from=markdown+wikilinks_title_after_pipe', `--lua-filter=${filter}`, ...bibliographies.map((path) => `--bibliography=${path}`), '--to=json'];
-	const json = JSON.parse(execFileSync('pandoc', args, { input: paragraphs.join('\n\n'), maxBuffer: 1 << 26 }).toString()) as { blocks: { c: Inline[] }[] };
-	expect(json.blocks).toHaveLength(paragraphs.length);
-	const found = json.blocks.map(({ c: inlines }): Found => {
-		const cite = inlines.length === 1 && inlines[0]?.t === 'Cite' ? (inlines[0].c as [Citation[]])[0][0] : undefined;
-		if (!cite || cite.citationMode.t === 'AuthorInText') return { words: plain(inlines) };
-		const words = (list: Inline[]) => list.map((inline) => (inline.t === 'Str' ? (inline.c as string) : ' ')).join('');
-		return { key: cite.citationId, prefix: words(cite.citationPrefix), suffix: words(cite.citationSuffix), mode: cite.citationMode.t };
-	});
-	// Made-up inputs that are all citations, or none, test half the rule.
-	expect(found.filter((one) => 'key' in one).length).toBeGreaterThan(paragraphs.length / 10);
-	expect(found.filter((one) => 'words' in one).length).toBeGreaterThan(paragraphs.length / 10);
-	return found;
-}
-
-/** Lua's `%s`, which the filter trims by. */
-const luaTrim = (text: string) => text.replace(/^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g, '');
-
-/**
- * What the core's halves of the rules say the filter makes of a link: `wikilinks`
- * and `keyOf` for whether it cites and what, `renameInAlias` for where the alias
- * has the key, and `isLocator` for a page after the alias's first comma or
- * after `#`, as Add page to citation and Toggle author in citation read them.
- */
-function twin(link: string, alias: string | null, keys: Set<string>): Found {
-	const [found] = wikilinks(link);
-	if (!found) return { words: '' };
-	const key = keyOf(found.target, keys);
-	if (!keys.has(key)) return { words: found.words };
-	let prefix = '';
-	let suffix = '';
-	let mode = 'NormalCitation';
-	if (alias !== null && alias !== found.target) {
-		const renamed = renameInAlias(alias, key, '\u0001');
-		if (renamed !== alias) {
-			const at = renamed.indexOf('\u0001');
-			let start = alias[at - 1] === '@' ? at - 1 : at;
-			if (alias[start - 1] === '-') {
-				mode = 'SuppressAuthor';
-				start--;
-			}
-			prefix = luaTrim(alias.slice(0, start));
-			suffix = alias.slice(at + key.length).replace(/[ \t\n\v\f\r]+$/, '');
-		} else {
-			const comma = alias.indexOf(',');
-			if (comma !== -1 && isLocator(alias.slice(comma + 1))) suffix = `, ${luaTrim(alias.slice(comma + 1))}`;
-		}
-	}
-	// Without the backslash a table row leaves before the pipe, as `linkpathOf` and the filter drop it.
-	const heading = /#(.*)$/.exec(found.target.replace(/\\$/, ''))?.[1];
-	if (suffix === '' && heading !== undefined && isLocator(heading)) suffix = `, ${luaTrim(heading)}`;
-	// Pandoc splits a prefix and a suffix into words at a space.
-	const spaced = (text: string) => text.replace(/[ \t\n\r]+/g, ' ');
-	return { key, prefix: spaced(prefix), suffix: spaced(suffix), mode };
-}
-
-/** Links made up of the pieces the rules read: folders, `@`, extensions, headings, keys and pages in the alias. */
-function generatedLinks(seed: number, count: number): { link: string; target: string; alias: string | null }[] {
-	const { pick, chance, int } = random(seed);
-	return Array.from({ length: count }, () => {
-		const target =
-			(chance(0.05) ? ' ' : '') +
-			pick(['', '', 'Literature/', 'jones/', 'Notes/x y/']) +
-			pick(['', '', '@', '@@']) +
-			pick(['a', 'a', 'b', 'smith:2017', '2019', 'ab', 'A', 'c', 'a b', 'a.', 'é', 'a\u00A0b']) +
-			pick(['', '', '.md', '.MD', '.pdf', '.md.md']) +
-			pick(['', '', '#p. 12', '#Claim', '#^block', '#ch. 3', '#Sec#p. 4', '#§ 2', '#12', '#pp. 3-4', '#^12', '#Ch. 2', '#\u00A04']) +
-			(chance(0.05) ? ' ' : '');
-		if (chance(0.3)) return { link: `[[${target}]]`, target, alias: null };
-		const token = () =>
-			pick([
-				() => pick(['a', '@a', '-a', '-@a', 'b', 'smith:2017', 'jones/2019', 'aa', 're-a', 'me@a', '(a)', 'a.']),
-				() => pick(['see', 'Marsh', 'about', 'Smith and Jones', 'emphasis added', 'Ann', 'Author']),
-				() => pick(['p. 4', 'pp. 4, 6', 'ch. 2', '12', '§ 3', 'Ch. 3', 'pagesé 3', 'note 5', '2024', 'col. 2', 'p.4', 'fig 3', '\u00A04']),
-			]);
-		let alias = token();
-		for (let i = int(0, 3); i > 0; i--) alias += pick([' ', ', ', '; ', '\u00A0', ',']) + token();
-		alias = luaTrim(alias.replace(/ +/g, ' '));
-		return { link: `[[${target}${pick(['|', '|', '|', '\\|'])}${alias}]]`, target, alias };
-	});
-}
-
-/** `.bib` files made up of entries written every way the rules read, or don't: each key starts with its file's name, so no two files share one. */
-function generatedBibliographies(seed: number, count: number): { text: string; written: string[] }[] {
-	const { pick, int } = random(seed);
-	return Array.from({ length: count }, (_, file) => {
-		const written: string[] = [];
-		let text = pick(['', '', '\uFEFF', '\n']);
-		for (let entry = int(1, 5); entry > 0; entry--) {
-			const key = `f${file}e${entry}` + Array.from({ length: int(0, 3) }, () => pick(['x', 'Y', '7', ':', '/', '-', '_', '.', '+', '\u00A0', 'é'])).join('') + 'z';
-			written.push(key);
-			const space = () => pick(['', '', ' ', '\n', '\r\n', '\t', '  ']);
-			text +=
-				pick(['', '', '  ', '\t', '\uFEFF', 'x ']) +
-				'@' +
-				pick(['article', 'Book', 'my_type', 'misc2', 'comment', 'string']) +
-				space() +
-				pick(['{', '{', '(']) +
-				space() +
-				key +
-				pick(['', '', ' ', '\n', '\t']) +
-				pick([',', ',', ',', ' =', '}']) +
-				pick(['\n  title = {T},\n', ' title={T}, year={2001}', '']) +
-				'}' +
-				pick(['\n', '\n', '\r\n', '\n\n', ' ']);
-		}
-		return { text, written };
-	});
-}
-
-describe.skipIf(!installed())('one rule, written twice, on generated links', () => {
-	// Where the two halves read a link apart and it's known, left out here until
-	// it's settled, so the test finds only what is new. Take a line out to see
-	// its cases.
-	const known = (target: string, alias: string | null) =>
-		// `wikilinks` trims the target, so the check cites `[[a |a]]`, and the
-		// filter doesn't.
-		target !== luaTrim(target) ||
-		// The filter's page after `#` is after the last one, `[[a#Sec#p. 4]]`,
-		// and Toggle author in citation's after the first.
-		/#.*#/.test(target) ||
-		// `as_locator` reads a word in ASCII letters, so `pagesé 3` starts with
-		// `pages` and is a page to the filter, and to `isLocator` it's no word
-		// it knows.
-		/[A-Za-z]é/.test(alias ?? '') ||
-		// `wikilinks` trims the words of a link that isn't a citation with
-		// JavaScript's trim, which takes a no-break space too, and the filter
-		// keeps it.
-		/^\u00A0|\u00A0$/.test(alias ?? '');
-
-	it('cites what keyOf names, and reads the alias around it as renameInAlias and isLocator do', () => {
-		const keys = bibKeys(readFileSync(bib, 'utf8'));
-		const links = generatedLinks(1, 1500);
-		const found = filteredEach(
-			links.map(({ link }) => link),
-			[bib],
-		);
-		const differ = links
-			.map(({ link, target, alias }, i) => ({ link, filter: found[i], core: known(target, alias) ? found[i] : twin(link, alias, keys) }))
-			.filter(({ filter, core }) => JSON.stringify(filter) !== JSON.stringify(core));
-		expect(differ.slice(0, 5)).toEqual([]);
+	it('cites the note’s key', () => {
+		expect(filtered('as [[Marsh (2024) The Quiet Archive]] shows', bib, keys)).toEqual({ key: 'a', prefix: '', suffix: '', mode: 'NormalCitation' });
 	});
 
-	it('reads the same keys as bibKeys from every .bib', () => {
-		const files = generatedBibliographies(2, 40);
-		const paths = files.map(({ text }, i) => {
-			const path = join(dir, `generated-${i}.bib`);
-			writeFileSync(path, text);
-			return path;
-		});
-		const keys = new Set(files.flatMap(({ text }) => [...bibKeys(text)]));
-		const written = files.flatMap(({ written }) => written);
-		const found = filteredEach(
-			written.map((key) => `[[${key}]]`),
-			paths,
-		);
-		const differ = written.map((key, i) => ({ key, filter: 'key' in found[i]! ? found[i].key : null, core: keys.has(keyOf(key, keys)) ? keyOf(key, keys) : null })).filter(({ filter, core }) => filter !== core);
-		expect(differ.slice(0, 5)).toEqual([]);
+	it('follows a key Better BibTeX changed, keeping the page and the alias', () => {
+		expect(filtered('[[oldkey#p. 12|label]]', bib, keys)).toEqual({ key: 'b', prefix: '', suffix: ', p. 12', mode: 'NormalCitation' });
+		expect(filtered('[[oldkey|see oldkey, p. 4]]', bib, keys)).toEqual({ key: 'b', prefix: 'see', suffix: ', p. 4', mode: 'NormalCitation' });
+		expect(filtered('[[Marsh (2024) The Quiet Archive|see Marsh (2024) The Quiet Archive, p. 4]]', bib, keys)).toEqual({ key: 'a', prefix: 'see', suffix: ', p. 4', mode: 'NormalCitation' });
+	});
+
+	it('keeps the author left out, and reads the target however Obsidian wrote it', () => {
+		expect(filtered('[[oldkey|-oldkey, p. 4]]', bib, keys)).toEqual({ key: 'b', prefix: '', suffix: ', p. 4', mode: 'SuppressAuthor' });
+		expect(filtered('[[@oldkey|@oldkey]]', bib, keys)?.key).toBe('b');
+		expect(filtered('[[Literature/oldkey.md]]', bib, keys)?.key).toBe('b');
+	});
+
+	it('reads the pipe a table cell escaped', () => {
+		const map = join(dir, 'table-keys.json');
+		writeFileSync(map, JSON.stringify(keys));
+		const args = ['--from=markdown+wikilinks_title_after_pipe', `--lua-filter=${filter}`, `--bibliography=${bib}`, `--metadata=citation-keys=${map}`, '--citeproc', '--to=plain'];
+		expect(execFileSync('pandoc', args, { input: '| [[oldkey\\|see oldkey, p. 4]] |\n|---|\n' }).toString()).toContain('(see B 2025, 4)');
+	});
+
+	it('leaves the key map out of the document', () => {
+		const output = join(dir, 'keys-out.json');
+		const map = join(dir, 'keys-map.json');
+		writeFileSync(map, JSON.stringify(keys));
+		execFileSync('pandoc', ['--from=markdown+wikilinks_title_after_pipe', `--lua-filter=${filter}`, `--bibliography=${bib}`, `--metadata=citation-keys=${map}`, '--to=json', `--output=${output}`], { input: '[[oldkey]]' });
+		expect(JSON.stringify((JSON.parse(readFileSync(output, 'utf8')) as { meta: unknown }).meta)).not.toContain('citation-keys');
+	});
+});
+
+// The check: a run with only the reading arguments, and the filter's report.
+describe.skipIf(!installed())('the check before a run', () => {
+	it('reports the links turned into words and the keys read, which lostCitations sorts', () => {
+		const vault: Vault = {
+			resolve: (linkpath) =>
+				({ 'Marsh note': { path: 'Literature/Marsh note.md', file: '/v/Literature/Marsh note.md', frontmatter: { citekey: 'marsh2024' } }, 'My idea': { path: 'My idea.md', file: '/v/My idea.md', frontmatter: {} } })[linkpath] ?? null,
+			parseYaml: () => ({}),
+		};
+		const prepared = prepare('[[a]], [[Marsh note]], [[new2025]], [[My idea]] and [[Situated knowledge]].\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const lost = join(dir, 'lost.json');
+		const checkKeys = join(dir, 'check-keys.json');
+		writeFileSync(checkKeys, JSON.stringify(prepared.citationKeys));
+		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata, citationKeys: checkKeys, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], lost, output: join(dir, 'checked.json') }), { input: prepared.markdown });
+		const report = readLostReport(readFileSync(lost, 'utf8'));
+		expect(report.keys).toEqual(['a', 'b', 'jones/2019', 'smith:2017']);
+		expect(lostCitations(report, prepared.linked)).toEqual({ papers: ['marsh2024'], unresolved: ['new2025'] });
+		expect(nearKey('marsh2024', report.keys)).toBeNull();
+	});
+
+	it('counts a --bibliography in your arguments', () => {
+		const other = join(dir, 'other.bib');
+		writeFileSync(other, '@book{other2020, author={O, Oz}, title={O}, year={2020}}\n');
+		const lost = join(dir, 'other-lost.json');
+		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata, citationKeys, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [`--bibliography=${other}`], lost, output: join(dir, 'other.json') }), { input: '[[other2020]]\n' });
+		const report = readLostReport(readFileSync(lost, 'utf8'));
+		expect(report.keys).toContain('other2020');
+		expect(report.lost).toEqual([]);
+	});
+
+	it('reads every key the picker lists, so whatever can be picked can be cited', () => {
+		const lost = join(dir, 'picker-lost.json');
+		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata, citationKeys, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], lost, output: join(dir, 'picker.json') }), { input: 'x\n' });
+		const keys = readLostReport(readFileSync(lost, 'utf8')).keys;
+		for (const entry of bibEntries(readFileSync(bib, 'utf8'))) expect(keys).toContain(entry.key);
 	});
 });
 
@@ -427,7 +301,7 @@ describe.skipIf(!installed())('a bibliography with a byte order mark', () => {
 		const marked = join(dir, 'marked.bib');
 		writeFileSync(marked, '\uFEFF@article{c,\n  author = {C, Cy},\n  title = {Third},\n  year = {2023}\n}\n');
 		const output = join(dir, 'marked.txt');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: marked, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: marked, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain'], { input: '[[c]]\n' });
 		expect(readFileSync(output, 'utf8')).toContain('(C 2023)');
 	});
@@ -436,7 +310,7 @@ describe.skipIf(!installed())('a bibliography with a byte order mark', () => {
 /** A note's body, exported as Markdown with the plugin's arguments. */
 function markdown(input: string): string {
 	const output = join(dir, 'export.md');
-	execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
+	execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
 	return readFileSync(output, 'utf8');
 }
 
@@ -456,7 +330,7 @@ describe.skipIf(!installed())('obsidian.lua', () => {
 
 	it('makes an image with an italic line under it a figure, with that caption, in every format but Markdown', () => {
 		const output = join(dir, 'figure.html');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=') && !arg.startsWith('--template=')), '--to=html'], { input: '![Wooden bed](bed.png)\n*A raised bed in March.*\n' });
 		expect(readFileSync(output, 'utf8')).toContain('<figure>\n<img src="bed.png" alt="Wooden bed" />\n<figcaption>A raised bed in March.</figcaption>\n</figure>');
 	});
@@ -473,7 +347,7 @@ describe.skipIf(!installed())('obsidian.lua', () => {
 
 	it('keeps the line break before the caption in a Markdown export, as Obsidian has it with strict line breaks off', () => {
 		const output = join(dir, 'caption.md');
-		execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: true, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: '![Wooden bed](bed.png)\n*A raised bed.*\n' });
+		execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: true, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: '![Wooden bed](bed.png)\n*A raised bed.*\n' });
 		expect(readFileSync(output, 'utf8')).toBe('![Wooden bed](bed.png)\\\n*A raised bed.*\n');
 	});
 
@@ -497,7 +371,7 @@ describe.skipIf(!installed())('a list', () => {
 describe.skipIf(!installed())('a line break', () => {
 	it('is kept where Obsidian shows one, in a paragraph and a list item', () => {
 		const output = join(dir, 'breaks.md');
-		execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: true, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: 'line one\nline two\n\n- item\n  continued\n' });
+		execFileSync('pandoc', pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: true, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: 'line one\nline two\n\n- item\n  continued\n' });
 		expect(readFileSync(output, 'utf8')).toBe('line one\\\nline two\n\n- item\\\n  continued\n');
 	});
 });
@@ -507,7 +381,7 @@ describe.skipIf(!installed())('a line break', () => {
 /** What a note gives the LaTeX of a PDF: the PDF's arguments, written out as LaTeX. */
 function latexOf(input: string, name: string): string {
 	const output = join(dir, `${name}.tex`);
-	execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
+	execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input });
 	return readFileSync(output, 'utf8');
 }
 
@@ -525,7 +399,7 @@ describe.skipIf(!installed())('a backslash', () => {
 describe.skipIf(!installed())('a highlight', () => {
 	const exported = (format: 'md') => {
 		const output = join(dir, `marked.${format}`);
-		execFileSync('pandoc', pandocArgs(format, { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: 'Some ==marked== text.\n' });
+		execFileSync('pandoc', pandocArgs(format, { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output }), { input: 'Some ==marked== text.\n' });
 		return readFileSync(output, 'utf8');
 	};
 
@@ -555,7 +429,7 @@ describe.skipIf(!installed())('a Word template', () => {
 		const reference = join(dir, 'reference.docx');
 		execFileSync('pandoc', ['-o', reference, '--print-default-data-file', 'reference.docx']);
 		const output = join(dir, 'templated.docx');
-		execFileSync('pandoc', pandocArgs('docx', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: reference, extra: [], resourcePath: dir, output }), { input: 'As shown [[a]].\n' });
+		execFileSync('pandoc', pandocArgs('docx', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: reference, extra: [], resourcePath: dir, output }), { input: 'As shown [[a]].\n' });
 		expect(readFileSync(output).subarray(0, 2).toString()).toBe('PK');
 	});
 });
@@ -563,7 +437,7 @@ describe.skipIf(!installed())('a Word template', () => {
 describe.skipIf(!installed() || !installed('typst'))('a PDF through typst', () => {
 	it('comes out, citations and all, in Open Sans', () => {
 		const output = join(dir, 'typst.pdf');
-		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], pdfEngine: 'typst', resourcePath: dir, output }), { input: 'As [[a]] shows, *italic* and **bold**.\n' });
+		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], pdfEngine: 'typst', resourcePath: dir, output }), { input: 'As [[a]] shows, *italic* and **bold**.\n' });
 		const pdf = readFileSync(output);
 		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 		expect(pdf.toString('latin1')).toMatch(/OpenSans/);
@@ -574,7 +448,7 @@ describe.skipIf(!installed() || !installed('xelatex'))('a PDF', () => {
 	/** The fonts a PDF embeds, which it names when uncompressed. */
 	const embedded = (extra: string[]) => {
 		const output = join(dir, 'set.pdf');
-		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [...extra, '--pdf-engine-opt=-output-driver=xdvipdfmx -z0'], resourcePath: dir, output }), { input: 'Plain, *italic*, **bold** and ***both***.\n', stdio: ['pipe', 'pipe', 'ignore'] });
+		execFileSync('pandoc', pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [...extra, '--pdf-engine-opt=-output-driver=xdvipdfmx -z0'], resourcePath: dir, output }), { input: 'Plain, *italic*, **bold** and ***both***.\n', stdio: ['pipe', 'pipe', 'ignore'] });
 		return [...readFileSync(output, 'latin1').matchAll(/\/FontName\s*\/[A-Z]{6}\+([\w-]+)/g)].map((match) => match[1]).sort();
 	};
 
@@ -590,7 +464,7 @@ describe.skipIf(!installed() || !installed('xelatex'))('a PDF', () => {
 	it('has left-aligned footnotes, in a table too, under any class', () => {
 		const output = join(dir, 'footnotes.pdf');
 		for (const documentclass of ['article', 'scrartcl']) {
-			const args = pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: ['-V', `documentclass=${documentclass}`], resourcePath: dir, output });
+			const args = pandocArgs('pdf', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: ['-V', `documentclass=${documentclass}`], resourcePath: dir, output });
 			execFileSync('pandoc', args, { input: 'Text.[^1]\n\n| a | b |\n|---|---|\n| cell[^2] | x |\n\n[^1]: A note.\n\n[^2]: In a table.\n', stdio: ['pipe', 'pipe', 'ignore'] });
 			expect(readFileSync(output).subarray(0, 4).toString()).toBe('%PDF');
 		}
@@ -600,7 +474,7 @@ describe.skipIf(!installed() || !installed('xelatex'))('a PDF', () => {
 describe.skipIf(!installed())('a markdown link', () => {
 	it('to a heading by its pandoc ID stays a link', () => {
 		const output = join(dir, 'anchor.md');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', args, { input: '# Intro {#intro}\n\n[back](#intro)\n' });
 		expect(readFileSync(output, 'utf8')).toContain('[back](#intro)');
 	});
@@ -617,7 +491,7 @@ describe.skipIf(!installed())('a markdown link', () => {
 describe.skipIf(!installed())('a table', () => {
 	it('reads a citation whose pipe the cell escaped', () => {
 		const output = join(dir, 'table.md');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
 		const table = '| x | y |\n|---|---|\n| [[a\\|a, p. 4]] | [[a#p. 5\\|a]] |\n| [[b\\|Bob, p. 6]] | [[My idea\\|this idea]] |\n';
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain'], { input: table });
 		const exported = readFileSync(output, 'utf8');
@@ -640,7 +514,7 @@ describe.skipIf(!installed())('footnotes', () => {
 	/** A note with its footnotes, under a style or pandoc's author-date, as plain text. */
 	const noted = (input: string, csl: string | null) => {
 		const output = join(dir, 'noted.txt');
-		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, bibliography: bib, csl, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
+		const args = pandocArgs('md', { obsidian, filter, afterCiteproc, template, fonts, metadata, citationKeys, bibliography: bib, csl, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output });
 		execFileSync('pandoc', [...args.filter((arg) => !arg.startsWith('--to=')), '--to=plain', '--wrap=none'], { input });
 		return readFileSync(output, 'utf8').trim();
 	};
@@ -685,9 +559,10 @@ describe.skipIf(!installed())('a note, end to end', () => {
 			resolve: (linkpath: string) => (linkpath === 'First paper' ? { path: 'Literature/First paper.md', file: join(dir, 'First paper.md'), frontmatter: { citekey: 'a' } } : null),
 			parseYaml: () => ({ title: 'Old title', tags: ['private'] }),
 		};
-		const { markdown: input, metadata } = prepare(note, vault, { name: 'note', papersFolder: 'Literature', keyProperty: 'citekey', keys: null, noteStyle: false });
-		const files = { obsidian, filter, afterCiteproc, template, fonts, metadata: join(dir, 'note.json'), bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output: join(dir, 'note.md') };
+		const { markdown: input, metadata, citationKeys: keys } = prepare(note, vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const files = { obsidian, filter, afterCiteproc, template, fonts, metadata: join(dir, 'note.json'), citationKeys: join(dir, 'note-keys.json'), bibliography: bib, csl: null, hardLineBreaks: false, referenceDoc: null, extra: [], resourcePath: dir, output: join(dir, 'note.md') };
 		writeFileSync(files.metadata, JSON.stringify(metadata));
+		writeFileSync(files.citationKeys, JSON.stringify(keys));
 
 		execFileSync('pandoc', pandocArgs('md', files), { input });
 		const exported = readFileSync(files.output, 'utf8');
@@ -719,7 +594,7 @@ function post(format: 'markdown' | 'html', input: string): { text: string; refer
 	rmSync(references, { force: true });
 	const withDoi = join(dir, 'doi.bib');
 	writeFileSync(withDoi, '@book{a,\n  author = {A, Ann},\n  title = {First Things},\n  publisher = {Brill},\n  year = {2024},\n  doi = {10.1163/example}\n}\n@article{b,\n  author = {B, Bob},\n  title = {Second},\n  journal = {Notes},\n  year = {2025},\n  url = {https://example.org/b}\n}\n@article{c,\n  author = {C, Cy},\n  title = {Third},\n  year = {2023}\n}\n');
-	const run = { obsidian, filter, postReferences, afterCiteproc, metadata, bibliography: withDoi, csl: null, hardLineBreaks: false, resourcePath: dir, references, output };
+	const run = { obsidian, filter, postReferences, afterCiteproc, metadata, citationKeys, bibliography: withDoi, csl: null, hardLineBreaks: false, resourcePath: dir, references, output };
 	execFileSync('pandoc', postArgs(format, run), { input });
 	let written: string | null = null;
 	try {
@@ -802,11 +677,11 @@ const NOTE_CSL =
 /** A note as slides, with Take the Floor's arguments: each slide's HTML, and the notes apart. */
 function deck(note: string, options: { bibliography?: string | null; csl?: string | null } = {}): { slides: string[]; notes: string[]; html: string } {
 	const { text, notes } = slidesOf(note);
-	const { markdown } = prepare(text, { resolve: () => null, parseYaml: () => ({}) }, { name: 'deck', papersFolder: '', keyProperty: 'citekey', keys: null, noteStyle: false, slides: true });
+	const { markdown } = prepare(text, { resolve: () => null, parseYaml: () => ({}) }, { name: 'deck', keyProperty: 'citekey', noteStyle: false, slides: true });
 	const output = join(dir, 'slides.html');
 	writeFileSync(metadata, JSON.stringify({ 'reference-section-title': 'References' }));
 	try {
-		execFileSync('pandoc', slideArgs({ obsidian, filter, slides: slidesFilter, afterCiteproc, metadata, bibliography: options.bibliography === undefined ? bib : options.bibliography, csl: options.csl ?? null, hardLineBreaks: false, resourcePath: dir, output }), { input: markdown });
+		execFileSync('pandoc', slideArgs({ obsidian, filter, slides: slidesFilter, afterCiteproc, metadata, citationKeys, bibliography: options.bibliography === undefined ? bib : options.bibliography, csl: options.csl ?? null, hardLineBreaks: false, resourcePath: dir, output }), { input: markdown });
 	} finally {
 		writeFileSync(metadata, '{}');
 	}

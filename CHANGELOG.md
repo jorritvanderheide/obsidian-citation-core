@@ -33,6 +33,20 @@ Each version is a tag, and a plugin pins only a tagged commit.
   `styled` with it, since every format now renders citations with citeproc.
   `--natbib` and `--biblatex` in your arguments, left from it, are still
   taken out, so they don't stop a PDF.
+- **Pandoc does the check, and the filter is the only reader of citations.**
+  A plugin runs pandoc first with `checkArgs` (`runCheck`), the filter
+  reports the links it turned into words and the keys it read, and
+  `lostCitations` sorts them. Each linked note's key goes to the filter as
+  `citation-keys`, from `prepare`'s `citationKeys`, so the filter points
+  those links at their keys itself, and `withFiles` takes `{ metadata,
+  citationKeys }`. Gone: `citeByKey`, `renameInAlias`, `keyOf`,
+  `missingKeys`, `bibKeys`, `papersFolderStatus`, `prepare`'s `keys`,
+  `papersFolder` and `missing`, and the tests that held the TypeScript copy
+  to the filter. `prepare` gives `linked` and `unpublished` instead. A paper
+  note without a key property is a note of your own now: the papers folder
+  that made it a paper is gone. `checkArgs` passes your Pandoc arguments too, so a
+  `--bibliography` there counts, and `isBibFile` says whether a file is one
+  the filter reads keys from.
 - `installedStyles` lists the styles in Zotero's styles folder by title,
   with the name the citation style setting takes, and `styleTitle` reads a
   style's title.

@@ -1,34 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibKeys, keyOf, nearKey, keyPropertyStatus, linkpathOf, missingKeys, papersFolderStatus, propertyKey, renameInAlias } from '../src/core/citations';
-
-describe('bibKeys', () => {
-	it('reads every entry type, and nothing inside a field', () => {
-		const bib = '@article{marsh2024,\n  title = {@misc{nope, x}},\n}\n\n@book{ okafor2019 ,\n}\n@inproceedings(paren2020,\n';
-		expect([...bibKeys(bib)]).toEqual(['marsh2024', 'okafor2019', 'paren2020']);
-	});
-
-	it('reads the first entry after a byte order mark, as the filter does', () => {
-		expect([...bibKeys('\uFEFF@article{marsh2024,\n}\n')]).toEqual(['marsh2024']);
-	});
-
-	it('reads a key on the line after the brace, as pandoc does', () => {
-		expect([...bibKeys('@article{\n  split,\n  title = {T},\n}\n@book{\r\n\tcrlf ,\r\n}\n')]).toEqual(['split', 'crlf']);
-	});
-});
-
-describe('keyOf', () => {
-	it('reads the key however Obsidian wrote the target', () => {
-		expect(['key', 'Literature/key', 'Literature/key.md', 'key#p. 12', 'key#^block', '@key', 'Literature/@key.md#p. 3'].map((target) => keyOf(target))).toEqual(['key', 'key', 'key', 'key', 'key', 'key', 'key']);
-	});
-
-	it('takes the whole path when it is a key, a slash and all, and the name after the folder when not', () => {
-		const keys = new Set(['jones/2019', 'a']);
-		expect(keyOf('jones/2019', keys)).toBe('jones/2019');
-		expect(keyOf('jones/2019.md#p. 4', keys)).toBe('jones/2019');
-		expect(keyOf('Literature/a', keys)).toBe('a');
-		expect(keyOf('jones/2019')).toBe('2019');
-	});
-});
+import { keyPropertyStatus, linkpathOf, lostCitations, nearKey, propertyKey, readLostReport } from '../src/core/citations';
 
 describe('linkpathOf', () => {
 	it('drops a heading or block reference', () => {
@@ -37,7 +8,6 @@ describe('linkpathOf', () => {
 
 	it('drops the \\ Obsidian leaves before an escaped pipe in a table cell', () => {
 		expect(['key\\', 'key#p. 12\\'].map(linkpathOf)).toEqual(['key', 'key']);
-		expect(keyOf('Literature/@key.md\\')).toBe('key');
 	});
 });
 
@@ -51,50 +21,35 @@ describe('propertyKey', () => {
 	});
 });
 
-describe('renameInAlias', () => {
-	it('swaps the key the alias repeats as a word', () => {
-		expect(renameInAlias('see old, p. 4', 'old', 'new')).toBe('see new, p. 4');
-		expect(renameInAlias('old', 'old', 'new')).toBe('new');
+describe('readLostReport', () => {
+	it('reads what the filter writes', () => {
+		expect(readLostReport('{"keys":["a","b"],"lost":[{"key":"c","target":"c"}]}')).toEqual({ lost: [{ target: 'c', key: 'c' }], keys: ['a', 'b'] });
 	});
 
-	it('keeps a - that leaves the author out with the new key', () => {
-		expect(renameInAlias('-old, p. 4', 'old', 'new')).toBe('-new, p. 4');
-		expect(renameInAlias('see -old', 'old', 'new')).toBe('see -new');
-		expect(renameInAlias('re-old', 'old', 'new')).toBe('re-old');
-	});
-
-	it('keeps an @ against the key', () => {
-		expect(renameInAlias('see @old, p. 4', 'old', 'new')).toBe('see @new, p. 4');
-		expect(renameInAlias('-@old', 'old', 'new')).toBe('-@new');
-		expect(renameInAlias('me@old', 'old', 'new')).toBe('me@old');
-	});
-
-	it('leaves the alias alone for an empty key, rather than finding it everywhere', () => {
-		expect(renameInAlias('the summary', '', 'new')).toBe('the summary');
-	});
-
-	it('takes a non-breaking space for part of a word, as the filter does', () => {
-		expect(renameInAlias('see\u00A0old', 'old', 'new')).toBe('see\u00A0old');
-	});
-
-	it('leaves the key inside another word alone', () => {
-		expect(renameInAlias('bold old; x', 'old', 'new')).toBe('bold new; x');
-		expect(renameInAlias('oldest', 'old', 'new')).toBe('oldest');
+	it('reads an empty list, which pandoc writes as {}, as none, and leaves out what is not in its shape', () => {
+		expect(readLostReport('{"keys":["a"],"lost":{}}')).toEqual({ lost: [], keys: ['a'] });
+		expect(readLostReport('{"keys":[1,"a"],"lost":[{"target":"x"},null,{"target":"y","key":"y"}]}')).toEqual({ lost: [{ target: 'y', key: 'y' }], keys: ['a'] });
+		expect(readLostReport('not json')).toEqual({ lost: [], keys: [] });
 	});
 });
 
-describe('missingKeys', () => {
-	// Papers by their key, one of them in a note named for its title.
-	const papers: Record<string, string> = { marsh2024: 'marsh2024', lindqvist2025: 'lindqvist2025', 'Lindqvist (2025) Small Hours': 'lindqvist2025' };
-	const keyFor = (target: string) => papers[linkpathOf(target)] ?? null;
+describe('lostCitations', () => {
+	const linked = new Map<string, 'paper' | 'note'>([
+		['Marsh (2024) The Quiet Archive', 'paper'],
+		['My idea', 'note'],
+	]);
+	const lost = (...entries: [string, string][]) => ({ lost: entries.map(([target, key]) => ({ target, key })), keys: [] });
 
-	it('lists each paper the bibliography lacks, once and sorted', () => {
-		const targets = ['marsh2024', 'lindqvist2025#p. 3', 'Lindqvist (2025) Small Hours', 'Notes/My idea'];
-		expect(missingKeys(targets, keyFor, new Set(['marsh2024']))).toEqual(['lindqvist2025']);
+	it('lists a paper note whose key the bibliography lacks, by its key', () => {
+		expect(lostCitations(lost(['Marsh (2024) The Quiet Archive', 'marsh2024']), linked)).toEqual({ papers: ['marsh2024'], unresolved: [] });
 	});
 
-	it('ignores links to anything that is not a paper', () => {
-		expect(missingKeys(['Notes/My idea'], keyFor, new Set())).toEqual([]);
+	it('lists a link to no note whose name could be a key, each once and sorted', () => {
+		expect(lostCitations(lost(['new2025', 'new2025'], ['later2026', 'later2026'], ['new2025', 'new2025']), linked)).toEqual({ papers: [], unresolved: ['later2026', 'new2025'] });
+	});
+
+	it('never lists a note of your own, a link within the note, or a note not written yet whose name has a space', () => {
+		expect(lostCitations(lost(['My idea', 'My idea'], ['', 'x'], ['Situated knowledge', 'Situated knowledge']), linked)).toEqual({ papers: [], unresolved: [] });
 	});
 });
 
@@ -104,24 +59,6 @@ describe('settings that must agree with the vault', () => {
 		expect(keyPropertyStatus([{ title: 'Care' }, undefined, { citekey: '  ' }], 'citekey')).toBe(
 			'No note in your vault has a citekey property, so a link to a paper note only becomes a citation when the note is named for its key.',
 		);
-	});
-
-	it('says when there are no notes in the papers folder', () => {
-		expect(papersFolderStatus(['Literature/marsh2024.md', 'Daily/x.md'], 'Literature')).toBeNull();
-		expect(papersFolderStatus(['Literature/marsh2024.md'], 'Literature/')).toBeNull();
-		expect(papersFolderStatus(['Literatures/marsh2024.md', 'Daily/x.md'], 'Literature')).toBe("There are no notes in Literature. Check the folder's name.");
-	});
-});
-
-describe('bibKeys, line by line as the filter reads it', () => {
-	// The filter splits a .bib at \n alone, so a file with old Mac line endings
-	// is one line to it. The check reads it the same way.
-	it('takes only \\n for a line break', () => {
-		expect([...bibKeys('@article{x,\r@book{y,\r')]).toEqual(['x']);
-	});
-
-	it('takes a byte order mark only at the start, a type of letters and digits, and only ASCII spaces', () => {
-		expect([...bibKeys('\uFEFF@article{a,\n\uFEFF@article{b,\n@my_type{c,\n@article{d\u00A0e,\n@article\u00A0{f,\n')]).toEqual(['a', 'd\u00A0e']);
 	});
 });
 

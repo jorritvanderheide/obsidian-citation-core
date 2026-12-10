@@ -54,6 +54,15 @@ export function missingNoteFile(property: 'csl' | 'reference-doc', path: string,
 	return `This note's ${property} property asks for a ${what} at ${path}, and there's no file there. Fix the property, or take it out to use the ${setting} setting.`;
 }
 
+/**
+ * Whether a file is a `.bib`, by its extension, as the filter's `read_bib`
+ * tells: `.bib` or `.bibtex`. The filter reads keys from no other kind, so a
+ * link to a paper in one would come out as plain text.
+ */
+export function isBibFile(path: string): boolean {
+	return /\.(bib|bibtex)$/i.test(path);
+}
+
 /** What to say when the bibliography a setting names isn't there. */
 export function missingBibliography(path: string, doing: 'export' | 'publish' | 'present'): string {
 	return `There's no bibliography at ${path}. Point the Bibliography setting at your Better BibTeX export, or clear it to ${doing} without citations.`;

@@ -5,7 +5,7 @@
 // works on the text of the note and never looks inside code, where all of these
 // are only characters.
 
-import { keyOf, linkpathOf, renameInAlias } from './citations';
+import { linkpathOf } from './citations';
 import type { Post } from './document';
 
 /** A run of the note that is code, or that is not. */
@@ -841,32 +841,6 @@ export function wikilinked(text: string): string {
 				return words.trim() === '' ? `[[${path}${fragment}]]` : `[[${path}${fragment}\\|${words}]]`;
 			}),
 		),
-	);
-}
-
-/**
- * Every link to a paper note, pointed at the paper's citation key.
- *
- * The filter only knows a link's name, and a note is not always named for its
- * key: a template can name it for its author and title, and Better BibTeX can
- * change a key long after the note was named. `keyFor` asks the note itself, so
- * `[[Marsh (2024) The Quiet Archive|see p. 4]]` exports as the citation
- * it is. A key the alias repeats changes with the target, so the alias still
- * spells the citation out. A link to anything without a key is left as written.
- */
-export function citeByKey(text: string, keyFor: (linkpath: string) => string | null): string {
-	return outsideCode(text, (prose) =>
-		prose.replace(LINK, (link: string, target: string, alias?: string) => {
-			const linkpath = linkpathOf(target);
-			// A link within the note, `[[#Heading]]`, has no linkpath, and Obsidian
-			// resolves that to the note itself: a paper note would cite itself.
-			if (linkpath.trim() === '') return link;
-			const key = keyFor(linkpath.trim());
-			if (key === null) return link;
-			const fragment = target.slice(linkpath.length);
-			const label = alias === undefined ? '' : `|${renameInAlias(alias, keyOf(target), key)}`;
-			return `[[${key}${fragment}${label}]]`;
-		}),
 	);
 }
 

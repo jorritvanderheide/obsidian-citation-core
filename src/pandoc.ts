@@ -1,6 +1,6 @@
 // Running the pandoc you installed.
 import { execFile, spawn } from 'child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import afterCiteproc from '../pandoc/after-citeproc.lua';
@@ -12,6 +12,7 @@ import bold from '../fonts/OpenSans-Bold.ttf';
 import boldItalic from '../fonts/OpenSans-BoldItalic.ttf';
 import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
+import { readLostReport, type LostReport } from './core/citations';
 import { MARKDOWN_TEMPLATE, pandocFailure } from './core/document';
 import { oldPandoc, pandocAge, pandocExecutable, tooOldPandoc } from './core/installed';
 
@@ -34,13 +35,29 @@ const stopped = (code: number | null) =>
  * Pandoc takes all of them as paths. A plugin ships as one `main.js`, so the
  * filters and the template are bundled into it as text, and the font as bytes,
  * and written out for each export. The metadata is JSON, which pandoc reads as
- * the YAML it is. A post's references come back in a file of their own, which
+ * the YAML it is, and so are the linked notes' citation keys, from `prepare`,
+ * for the filter. A post's references come back in a file of their own, which
  * `references` names and pandoc writes (`post-references.lua`). A note's
- * slides come back the same way, in the file `slideshow` names.
+ * slides come back the same way, in the file `slideshow` names, and the
+ * check's report in `lost` (`checkArgs`).
  */
 export async function withFiles<T>(
-	metadata: Record<string, unknown>,
-	use: (files: { obsidian: string; filter: string; afterCiteproc: string; postReferences: string; slides: string; template: string; fonts: string; metadata: string; references: string; slideshow: string }) => Promise<T>,
+	prepared: { metadata: Record<string, unknown>; citationKeys: Record<string, string> },
+	use: (files: {
+		obsidian: string;
+		filter: string;
+		afterCiteproc: string;
+		postReferences: string;
+		slides: string;
+		template: string;
+		fonts: string;
+		metadata: string;
+		citationKeys: string;
+		references: string;
+		slideshow: string;
+		lost: string;
+		checked: string;
+	}) => Promise<T>,
 ): Promise<T> {
 	const dir = await mkdtemp(join(tmpdir(), 'obsidian-citation-core-'));
 	try {
@@ -53,8 +70,11 @@ export async function withFiles<T>(
 			template: join(dir, 'markdown.template'),
 			fonts: join(dir, 'fonts'),
 			metadata: join(dir, 'metadata.json'),
+			citationKeys: join(dir, 'citation-keys.json'),
 			references: join(dir, 'references.json'),
 			slideshow: join(dir, 'slideshow.html'),
+			lost: join(dir, 'lost.json'),
+			checked: join(dir, 'checked.json'),
 		};
 		await writeFile(files.obsidian, obsidian);
 		await writeFile(files.filter, citations);
@@ -67,7 +87,8 @@ export async function withFiles<T>(
 		await writeFile(join(files.fonts, 'OpenSans-Italic.ttf'), italic);
 		await writeFile(join(files.fonts, 'OpenSans-Bold.ttf'), bold);
 		await writeFile(join(files.fonts, 'OpenSans-BoldItalic.ttf'), boldItalic);
-		await writeFile(files.metadata, JSON.stringify(metadata));
+		await writeFile(files.metadata, JSON.stringify(prepared.metadata));
+		await writeFile(files.citationKeys, JSON.stringify(prepared.citationKeys));
 		return await use(files);
 	} finally {
 		await rm(dir, { recursive: true, force: true });
@@ -164,4 +185,14 @@ export async function pandocFor(setting: string, vault: string, settings = SETTI
 	if (age.kind === 'fine' || noticed.has(executable)) return pandoc;
 	noticed.add(executable);
 	return { ...pandoc, notice: oldPandoc(age.version) };
+}
+
+/**
+ * Run the check before a run, `args` from `checkArgs`, on `markdown`, the
+ * prepared note, and read the filter's report from `lost`, the file those
+ * arguments name.
+ */
+export async function runCheck(pandoc: Pandoc, args: string[], markdown: string, lost: string): Promise<LostReport> {
+	await pandoc.run(args, markdown);
+	return readLostReport(await readFile(lost, 'utf8'));
 }

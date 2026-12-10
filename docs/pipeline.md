@@ -40,17 +40,18 @@ new step goes there, in its place in the order.
    show only their query.
 7. **Strip tags** (`stripTags`). A line of tags goes, line and all. A tag in a
    sentence stays as its word: `#project/alpha` is "project/alpha".
-8. **Check the citations** (`missingKeys`), on the note as written, before any
-   link is pointed at its key. See [Citations](https://codeberg.org/BW20/obsidian-due-credit/src/branch/main/docs/citations.md#the-check-before-an-export) in Due Credit.
+8. **Read the links** for what each one is in the vault (`linked`): a paper
+   note, with a key property, or another note or file. Each paper note's key
+   goes to the filter (`citationKeys`), which cites it. The check before a run
+   is pandoc's own: see [The check](#the-check).
 9. **Rewrite footnotes** (`footnotes`) the way pandoc reads them, which isn't
    always how Obsidian does: a definition gets a blank line before it, a
    reference gets the spelling of its definition, and a label defined twice
    keeps its first definition.
-10. **Point links to paper notes at their keys** (`citeByKey`).
-11. **Lift headings** (`liftHeadings`). A leading H1 becomes the title and
+10. **Lift headings** (`liftHeadings`). A leading H1 becomes the title and
     every other heading moves up a level, unless the note uses H1 for its own
     sections further down.
-12. **Resolve images** (`imageLinks`, then `imageEmbeds`). A markdown image
+11. **Resolve images** (`imageLinks`, then `imageEmbeds`). A markdown image
     of a file in the vault, `![A chart](figure.png)`, and an embed,
     `![[figure.png|300]]`, both become a markdown image of the file Obsidian
     would show, the second 300 pixels wide; `![[figure.png|A chart|300]]` is
@@ -67,8 +68,6 @@ properties in `DOCUMENT_KEYS`.
 - **What never leaves goes first.** Comments are stripped before anything reads
   the note, so nothing in a comment can become a citation, a heading or an
   image.
-- **The check reads the note before links are rewritten**, so it sees what you
-  wrote, not what `citeByKey` made of it.
 - **Headings are promoted here, not with `--shift-heading-level-by`,** which
   would also demote the References heading citeproc adds afterwards. Markdown
   output is the exception. There the title is a heading at the top, and
@@ -126,6 +125,25 @@ another pandoc, the first test to fail says so.
 Pandoc's own markdown has to be the reader, because its CommonMark reader has
 no `[@key]` citations.
 
+## The check
+
+Before a run, a plugin asks pandoc which citations are about to be lost. It runs
+pandoc on the prepared note with only the reading arguments and the filter
+(`checkArgs`, `runCheck`), and the filter writes a report to the file
+`lost-citations-out` names: every wikilink it turned into words, by its
+linkpath and the key it read it as, and every key in the bibliographies.
+`lostCitations` sorts the links by `linked`:
+
+- **A paper note** whose key the bibliography lacks is listed by that key,
+  usually one Better BibTeX changed.
+- **A link to no note** is listed by the key it was read as, unless that has a
+  space, which no key has: `[[Situated knowledge]]` is a note not written yet.
+- **A note of your own** is never listed. It's words by design.
+
+`nearKey` then finds, among the report's keys, the one a missing key most
+likely was. The filter is the only place that decides what cites, so a
+`--bibliography` in someone's Pandoc arguments counts without any code here.
+
 ## A post
 
 In the Open makes a note into a post for a website instead of a file. It runs
@@ -134,9 +152,8 @@ post's (`postMetadata`). The frontmatter keys that go along are `POST_KEYS`
 (`postProperties`), in place of `DOCUMENT_KEYS`.
 
 `postOf` says which notes are posts themselves. A link to one of them goes to
-its post (`linkPosts`, after `citeByKey`). A link to a note of your own that
-has no post is listed in `missing.unpublished`, which is read from the note as
-written, like the other checks.
+its post (`linkPosts`). A link to a note of your own that has no post is
+listed in `unpublished`.
 
 `unshown` lists what the post won't show as Obsidian does, read from the note
 without its comments, so that a plugin can say so before it sends: callouts,

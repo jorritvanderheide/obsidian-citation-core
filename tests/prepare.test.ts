@@ -9,8 +9,6 @@ const notes: Record<string, Linked> = {
 	'figure.png': { path: 'Attachments/figure.png', file: 'C:\\v\\Attachments\\figure.png', frontmatter: undefined },
 	// Obsidian resolves an empty linkpath to the note itself: here, a paper note.
 	'': { path: 'Literature/lindqvist2025.md', file: '/v/Literature/lindqvist2025.md', frontmatter: { citekey: 'lindqvist2025' } },
-	// A note in the papers folder, named for a key with a slash, in a subfolder.
-	'jones/2020': { path: 'Literature/jones/2020.md', file: '/v/Literature/jones/2020.md', frontmatter: {} },
 	// Named by Paper Trail for a key a note's name can't have.
 	'jones-2019': { path: 'Literature/jones-2019.md', file: '/v/Literature/jones-2019.md', frontmatter: { citekey: 'jones/2019' } },
 };
@@ -18,7 +16,7 @@ const vault: Vault = {
 	resolve: (linkpath) => notes[linkpath] ?? null,
 	parseYaml: (yaml) => (yaml.includes('title: Old') ? { title: 'Old', tags: ['private'], author: 'Ann' } : {}),
 };
-const options = { name: 'note', papersFolder: 'Literature', keyProperty: 'citekey', keys: new Set(['marsh2024']), noteStyle: false };
+const options = { name: 'note', keyProperty: 'citekey', noteStyle: false };
 
 describe('prepare', () => {
 	it('makes the note pandoc input, every step in its order', () => {
@@ -36,30 +34,34 @@ describe('prepare', () => {
 			'',
 		].join('\n');
 		expect(prepare(note, vault, options)).toEqual({
-			markdown: ['', '# Argument', '', 'As [[marsh2024|Marsh, p. 4]] shows.', '', '![](<C:/v/Attachments/figure.png>){width=300px}', ''].join('\n'),
+			markdown: ['', '# Argument', '', 'As [[Marsh (2024) The Quiet Archive|Marsh, p. 4]] shows.', '', '![](<C:/v/Attachments/figure.png>){width=300px}', ''].join('\n'),
 			metadata: { title: 'On archives', 'reference-section-title': 'References', author: 'Ann' },
-			missing: { papers: [], unresolved: [], unpublished: [] },
+			citationKeys: { 'Marsh (2024) The Quiet Archive': 'marsh2024' },
+			linked: new Map([['Marsh (2024) The Quiet Archive', 'paper']]),
+			unpublished: [],
 			unshown: [],
 		});
 	});
 
-	it('lists a paper the bibliography lacks, by its key property or its name in the papers folder', () => {
-		const { missing } = prepare('[[okafor2019#p. 3]] [[Marsh (2024) The Quiet Archive]]', vault, { ...options, keys: new Set() });
-		expect(missing).toEqual({ papers: ['marsh2024', 'okafor2019'], unresolved: [], unpublished: [] });
+	it('says what each linked note is, and gives the filter the key of each paper note', () => {
+		const prepared = prepare('[[okafor2019#p. 3]] [[Marsh (2024) The Quiet Archive]] [[new2025]] [[My idea]] [[figure.png]]', vault, options);
+		expect(prepared.linked).toEqual(
+			new Map([
+				['okafor2019', 'note'],
+				['Marsh (2024) The Quiet Archive', 'paper'],
+				['My idea', 'note'],
+				['figure.png', 'note'],
+			]),
+		);
+		expect(prepared.citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 	});
 
-	it('lists a link to no note whose name the bibliography lacks, as the filter would read its key', () => {
-		const { missing } = prepare('[[new2025|see new2025, p. 4]] [[@later2026]] [[marsh2024]] [[Heidegger]]', vault, options);
-		expect(missing).toEqual({ papers: [], unresolved: ['Heidegger', 'later2026', 'new2025'], unpublished: [] });
-	});
-
-	it('lists no link to a note not written yet whose name has a space, which no key has', () => {
-		expect(prepare('[[Idea to write]] and [[Situated knowledge#Haraway]]', vault, options).missing.unresolved).toEqual([]);
-	});
-
-	it('lists no note of your own, nothing in a comment, and nothing without a bibliography', () => {
-		expect(prepare('[[My idea]] %%[[okafor2019]] [[new2025]]%%', vault, options).missing).toEqual({ papers: [], unresolved: [], unpublished: [] });
-		expect(prepare('[[okafor2019]] [[new2025]]', vault, { ...options, keys: null }).missing).toEqual({ papers: [], unresolved: [], unpublished: [] });
+	it('reads no link in a comment, and no link within the note, though it resolves to a paper', () => {
+		expect(prepare('[[My idea]] %%[[okafor2019]] [[new2025]]%%', vault, options).linked).toEqual(new Map([['My idea', 'note']]));
+		const within = prepare('[[#Summary]] [[#Summary|the summary]]', vault, options);
+		expect(within.markdown).toBe('[[#Summary]] [[#Summary|the summary]]');
+		expect(within.linked.size).toBe(0);
+		expect(within.citationKeys).toEqual({});
 	});
 
 	it('keeps %% in code in an HTML block, which pandoc reads as Markdown, and the rest of the note after it', () => {
@@ -83,39 +85,15 @@ describe('prepare', () => {
 			'Notes/My idea.md': '---\ntags: [idea]\n---\n# Idea\n\nAs [[Marsh (2024) The Quiet Archive|Marsh]] and [[okafor2019]] show. %%mine%% ^idea\n',
 		};
 		const reading: Vault = { ...vault, read: (path) => texts[path] ?? null };
-		const { markdown, missing } = prepare('Intro.\n\n![[My idea]]\n\n![[My idea#^idea]]\n\n![[figure.png]]\n', reading, options);
-		expect(markdown).toBe('Intro.\n\n\nAs [[marsh2024|Marsh]] and [[okafor2019]] show.\n\n\n\nAs [[marsh2024|Marsh]] and [[okafor2019]] show.\n\n\n![](<C:/v/Attachments/figure.png>)\n');
-		expect(missing.papers).toEqual(['okafor2019']);
+		const { markdown, citationKeys } = prepare('Intro.\n\n![[My idea]]\n\n![[My idea#^idea]]\n\n![[figure.png]]\n', reading, options);
+		expect(markdown).toBe('Intro.\n\n\nAs [[Marsh (2024) The Quiet Archive|Marsh]] and [[okafor2019]] show.\n\n\n\nAs [[Marsh (2024) The Quiet Archive|Marsh]] and [[okafor2019]] show.\n\n\n![](<C:/v/Attachments/figure.png>)\n');
+		expect(citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 	});
 
-	it('points a renamed note at a key with a slash, and finds that key and one linked by it in the bibliography', () => {
-		const keys = new Set(['jones/2019']);
-		const { markdown, missing } = prepare('Quoted [[jones-2019|jones-2019, p. 12]] and [[jones/2019]].\n', vault, { ...options, keys });
-		expect(markdown).toContain('[[jones/2019|jones/2019, p. 12]]');
-		expect(missing.papers).toEqual([]);
-		expect(missing.unresolved).toEqual([]);
-	});
-
-	it('finds the key of a note in the papers folder named for a key with a slash', () => {
-		const { missing } = prepare('See [[jones/2020]].\n', vault, { ...options, keys: new Set(['jones/2020']) });
-		expect(missing.papers).toEqual([]);
-	});
-
-	it('points a Markdown link to a paper note at its key, and checks it, as a wikilink', () => {
-		const keys = new Set(['jones/2019']);
-		const { markdown, missing } = prepare('As [Jones](jones-2019.md) and [Lee](lee2020.md) show.\n', vault, { ...options, keys });
-		expect(markdown).toContain('[[jones/2019\\|Jones]]');
-		expect(missing.unresolved).toEqual(['lee2020']);
-	});
-
-	it('points only a link to a note with a key property at that key', () => {
-		expect(prepare('[[Marsh (2024) The Quiet Archive#p. 4]] [[okafor2019|see okafor2019]]', vault, options).markdown).toBe('[[marsh2024#p. 4]] [[okafor2019|see okafor2019]]');
-	});
-
-	it('never takes a link within the note for a paper, though it resolves to one', () => {
-		const prepared = prepare('[[#Summary]] [[#Summary|the summary]]', vault, { ...options, keys: new Set() });
-		expect(prepared.markdown).toBe('[[#Summary]] [[#Summary|the summary]]');
-		expect(prepared.missing).toEqual({ papers: [], unresolved: [], unpublished: [] });
+	it('gives the key of a note named for a key it can\'t have, and of a Markdown link to it', () => {
+		const prepared = prepare('Quoted [[jones-2019|jones-2019, p. 12]] and [Jones](jones-2019.md).\n', vault, options);
+		expect(prepared.markdown).toContain('[[jones-2019\\|Jones]]');
+		expect(prepared.citationKeys).toEqual({ 'jones-2019': 'jones/2019' });
 	});
 });
 
@@ -127,12 +105,12 @@ describe('a post', () => {
 
 	it('links a note that is a post to the post, and leaves a paper a citation', () => {
 		const { markdown } = prepare('See [[My idea|this idea]], [[My idea#Why]] and [[Marsh (2024) The Quiet Archive]].', draftVault, post);
-		expect(markdown).toBe('See [this idea](<https://bw20.nl/log/my-idea/>), [My idea](<https://bw20.nl/log/my-idea/>) and [[marsh2024]].');
+		expect(markdown).toBe('See [this idea](<https://bw20.nl/log/my-idea/>), [My idea](<https://bw20.nl/log/my-idea/>) and [[Marsh (2024) The Quiet Archive]].');
 	});
 
 	it('lists the notes it links to that have no post, by the words the post shows, each once, and not papers, files or posts', () => {
-		const { missing } = prepare('[[Draft]], [[Draft|again]], [[Draft#Why]], [[Draft| again ]], [[My idea]], [[okafor2019]], [[paper.pdf]], [[Nowhere]].', draftVault, post);
-		expect(missing.unpublished).toEqual([
+		const { unpublished } = prepare('[[Draft]], [[Draft|again]], [[Draft#Why]], [[Draft| again ]], [[My idea]], [[Marsh (2024) The Quiet Archive]], [[paper.pdf]], [[Nowhere]].', draftVault, post);
+		expect(unpublished).toEqual([
 			{ words: 'Draft', note: 'Draft' },
 			{ words: 'again', note: 'Draft' },
 		]);
@@ -153,9 +131,9 @@ describe('a post', () => {
 	});
 
 	it('leaves links alone, and lists nothing, for a document', () => {
-		const { markdown, missing } = prepare('[[My idea]] and [[Draft]].', draftVault, options);
+		const { markdown, unpublished } = prepare('[[My idea]] and [[Draft]].', draftVault, options);
 		expect(markdown).toBe('[[My idea]] and [[Draft]].');
-		expect(missing.unpublished).toEqual([]);
+		expect(unpublished).toEqual([]);
 		expect(prepare('==Marked==', draftVault, options).unshown).toEqual([]);
 	});
 });
@@ -167,9 +145,9 @@ describe('a note read as slides', () => {
 		expect(metadata.title).toBe('note');
 	});
 
-	it('still checks its citations and resolves its images', () => {
-		const { markdown, missing } = prepare('[[okafor2019]] ![[figure.png]]', vault, { ...options, slides: true });
-		expect(missing.papers).toEqual(['okafor2019']);
+	it('still reads its links and resolves its images', () => {
+		const { markdown, citationKeys } = prepare('[[Marsh (2024) The Quiet Archive]] ![[figure.png]]', vault, { ...options, slides: true });
+		expect(citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 		expect(markdown).toContain('![](<C:/v/Attachments/figure.png>)');
 	});
 });

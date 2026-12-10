@@ -1,29 +1,10 @@
-// Which wikilinks are citations, as the pandoc filter decides it.
+// What a check before pandoc runs needs to know about citations.
 //
-// `pandoc/wikilink-citations.lua` makes a link a citation when the key it names
-// is in the bibliography. These are its rules in TypeScript, `read_bib`,
-// `key_of` and `spelled`, so the export can say which citations are about to
-// be lost before pandoc loses them, and follow a key that changed. Change one
-// side and the other has to follow; `tests/pandoc.test.ts` holds both to one
-// table of cases.
-
-import { inFolder } from './paths';
-
-/**
- * `@article{key,` and every other entry type, as the filter's `read_bib` reads
- * it: the @ opens a line, after spaces or tabs, and the key can be on the next.
- * A line ends at \n alone, as it does for the filter. The type is letters and
- * digits, Lua's `%w`, and a space is an ASCII one, Lua's `%s`, so a key with a
- * no-break space in it is read whole, as the filter reads it.
- */
-const ENTRY = /\n[ \t]*@[A-Za-z0-9]+[ \t\n\v\f\r]*[{(][ \t\n\v\f\r]*([^, \t\n\v\f\r]+)[ \t\n\v\f\r]*,/g;
-
-/** Every entry key in a `.bib` file. A byte order mark counts only at its start, as for the filter. */
-export function bibKeys(bib: string): Set<string> {
-	const keys = new Set<string>();
-	for (const match of `\n${bib.replace(/^\uFEFF/, '')}`.matchAll(ENTRY)) if (match[1]) keys.add(match[1]);
-	return keys;
-}
+// `pandoc/wikilink-citations.lua` is the only place that decides which links
+// cite. A plugin runs it first, with a report (`checkArgs`), and sorts what
+// it reports here: links to papers whose key the bibliography lacks, and links
+// to no note whose name isn't a key either. Links to notes of your own are
+// words by design, and never listed.
 
 /**
  * A wikilink target without its heading or block reference, or the `\` that
@@ -34,23 +15,6 @@ export function linkpathOf(target: string): string {
 	return target.replace(/[#^].*$/, '').replace(/\\$/, '');
 }
 
-/**
- * The key a wikilink target names, as the filter's `key_of` reads it: without a
- * heading or block reference, a folder, `.md`, or the `@` that the Citations
- * plugin puts in front of a literature note's name. Given the bibliography's
- * keys, the whole path is tried first, since a key can have a slash in it:
- * `[[jones/2019]]`.
- */
-export function keyOf(target: string, keys?: Set<string>): string {
-	const path = linkpathOf(target);
-	const whole = path.replace(/\.md$/, '').replace(/^@/, '');
-	if (keys?.has(whole)) return whole;
-	return path
-		.slice(path.lastIndexOf('/') + 1)
-		.replace(/\.md$/, '')
-		.replace(/^@/, '');
-}
-
 /** A note's citation key, from the named frontmatter property, or null when it has none. */
 export function propertyKey(frontmatter: unknown, property: string): string | null {
 	if (frontmatter === null || typeof frontmatter !== 'object') return null;
@@ -58,49 +22,65 @@ export function propertyKey(frontmatter: unknown, property: string): string | nu
 	return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 }
 
-/** Lua's `%s`, which `spelled` splits words by: not JavaScript's `\s`, which also takes a non-breaking space. */
-const SPACE = /[ \t\n\v\f\r]/;
-const AFTER = /[ \t\n\v\f\r,;]/;
-
-/**
- * The alias with the key it repeats, as a word, swapped for another: the same
- * rule the filter's `spelled` reads it by, so a citation whose target moves
- * keeps its page.
- */
-export function renameInAlias(alias: string, from: string, to: string): string {
-	// An empty key is found everywhere, and at the end of the alias for ever.
-	if (from === '') return alias;
-	let at = alias.indexOf(from);
-	while (at !== -1) {
-		// An `@` against the key, and a `-` that leaves the author out, stay
-		// with the new key.
-		let start = alias[at - 1] === '@' ? at - 1 : at;
-		if (alias[start - 1] === '-') start--;
-		const before = start === 0 || SPACE.test(alias[start - 1] ?? '');
-		const end = at + from.length;
-		const after = end === alias.length || AFTER.test(alias[end] ?? '');
-		if (before && after) return alias.slice(0, at) + to + alias.slice(end);
-		at = alias.indexOf(from, at + 1);
-	}
-	return alias;
+/** What the filter reports: each wikilink it turned into words, by its linkpath and the key it was read as, and every key it read. */
+export interface LostReport {
+	lost: { target: string; key: string }[];
+	keys: string[];
 }
 
 /**
- * The keys of links to papers that the bibliography does not have, each once.
- *
- * `keyFor` says which key a link cites, or null when it links to something
- * that is not a paper, since every other link is meant to become its words. A
- * paper whose key is missing is almost always a key Better BibTeX changed, or
- * an auto-export that has not run yet, and the filter would print its name
- * where the citation should be.
+ * The filter's report, from its JSON. Whatever isn't in the shape it writes is
+ * left out, and an empty list comes as `{}` from pandoc's JSON, which reads as
+ * none.
  */
-export function missingKeys<T>(targets: T[], keyFor: (target: T) => string | null, keys: Set<string>): string[] {
-	const missing = new Set<string>();
-	for (const target of targets) {
-		const key = keyFor(target);
-		if (key !== null && !keys.has(key)) missing.add(key);
+export function readLostReport(json: string): LostReport {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(json);
+	} catch {
+		return { lost: [], keys: [] };
 	}
-	return [...missing].sort();
+	const record = parsed !== null && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+	const lost = Array.isArray(record.lost)
+		? record.lost.flatMap((entry: unknown) => {
+				if (entry === null || typeof entry !== 'object') return [];
+				const { target, key } = entry as Record<string, unknown>;
+				return typeof target === 'string' && typeof key === 'string' ? [{ target, key }] : [];
+			})
+		: [];
+	const keys = Array.isArray(record.keys) ? record.keys.filter((key: unknown): key is string => typeof key === 'string') : [];
+	return { lost, keys };
+}
+
+/** The citations about to be lost, each key once, in order. */
+export interface Lost {
+	/** Links to paper notes whose key the bibliography lacks: usually a key Better BibTeX changed. */
+	papers: string[];
+	/**
+	 * Links to no note at all whose name isn't a key either: a paper cited by
+	 * its key before the auto-export added it, or a note not written yet whose
+	 * name is one word.
+	 */
+	unresolved: string[];
+}
+
+/**
+ * The report sorted, by what each lost link's linkpath is in the vault
+ * (`linked`, from `prepare`): a paper note, a note of your own, or, when
+ * it isn't there, nothing. A name with a space is a note not written yet,
+ * like `[[Situated knowledge]]`, since no key has one, and listing it on
+ * every export would teach people to look past the list.
+ */
+export function lostCitations(report: LostReport, linked: ReadonlyMap<string, 'paper' | 'note'>): Lost {
+	const papers = new Set<string>();
+	const unresolved = new Set<string>();
+	for (const { target, key } of report.lost) {
+		if (target === '') continue;
+		const what = linked.get(target);
+		if (what === 'paper') papers.add(key);
+		else if (what === undefined && !/[ \t\n\v\f\r]/.test(key)) unresolved.add(key);
+	}
+	return { papers: [...papers].sort(), unresolved: [...unresolved].sort() };
 }
 
 /**
@@ -155,10 +135,4 @@ function edits(a: string, b: string, max: number): number {
 export function keyPropertyStatus(frontmatters: readonly unknown[], property: string): string | null {
 	if (frontmatters.some((frontmatter) => propertyKey(frontmatter, property) !== null)) return null;
 	return `No note in your vault has a ${property} property, so a link to a paper note only becomes a citation when the note is named for its key.`;
-}
-
-/** What to say under the papers folder setting when no note is in it, or null when one is. */
-export function papersFolderStatus(paths: readonly string[], folder: string): string | null {
-	if (paths.some((path) => inFolder(path, folder))) return null;
-	return `There are no notes in ${folder.replace(/\/+$/, '')}. Check the folder's name.`;
 }

@@ -146,6 +146,8 @@ export interface Run {
 	fonts: string;
 	/** The document's metadata, as JSON on disk. */
 	metadata: string;
+	/** Each linked note's citation key, from `prepare`, as JSON on disk, for the filter. */
+	citationKeys: string;
 	/** The bibliography, on disk, or null to export without citations. */
 	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
@@ -183,17 +185,32 @@ export interface Run {
  * pandoc took them for LaTeX commands and dropped them. A LaTeX command goes
  * in as a raw inline, `` `\newpage`{=latex} ``.
  */
-function reading(run: Pick<Run, 'hardLineBreaks' | 'metadata' | 'obsidian' | 'filter' | 'bibliography' | 'resourcePath'>): string[] {
+function reading(run: Reading): string[] {
 	const breaks = run.hardLineBreaks ? '+hard_line_breaks' : '';
 	const args = [
 		`--from=markdown+wikilinks_title_after_pipe+mark+lists_without_preceding_blankline${breaks}-yaml_metadata_block-simple_tables-multiline_tables-blank_before_blockquote-blank_before_header-implicit_figures-raw_tex`,
 		`--metadata-file=${run.metadata}`,
 		`--lua-filter=${run.obsidian}`,
 		`--lua-filter=${run.filter}`,
+		`--metadata=citation-keys=${run.citationKeys}`,
 	];
 	if (run.bibliography) args.push(`--bibliography=${run.bibliography}`);
 	args.push(`--resource-path=${run.resourcePath}`);
 	return args;
+}
+
+/** What every run reads a note with. */
+type Reading = Pick<Run, 'hardLineBreaks' | 'metadata' | 'citationKeys' | 'obsidian' | 'filter' | 'bibliography' | 'resourcePath'>;
+
+/**
+ * Pandoc's arguments for the check before a run: the note read as the run
+ * will read it, your arguments, so a `--bibliography` of yours counts, and the
+ * filter's report of the links it turned into words, written to `lost`
+ * (`readLostReport`). No citeproc, and pandoc's own reading of the document,
+ * as JSON, goes to `output`, which nobody reads.
+ */
+export function checkArgs(run: Reading & Pick<Run, 'extra'> & { lost: string; output: string }): string[] {
+	return [...reading(run), ...run.extra.filter((arg) => !CITATION_COMMANDS.includes(arg)), `--metadata=lost-citations-out=${run.lost}`, '--to=json', `--output=${run.output}`];
 }
 
 /**
@@ -510,6 +527,8 @@ export interface PostRun {
 	afterCiteproc: string;
 	/** The post's metadata, from `postMetadata`, as JSON on disk. */
 	metadata: string;
+	/** Each linked note's citation key, from `prepare`, as JSON on disk, for the filter. */
+	citationKeys: string;
 	/** The bibliography, on disk, or null to post without citations. */
 	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
@@ -552,7 +571,7 @@ export function postArgs(post: Post, run: PostRun): string[] {
 	return args;
 }
 
-export type SlideRun = Pick<PostRun, 'obsidian' | 'filter' | 'afterCiteproc' | 'metadata' | 'bibliography' | 'csl' | 'resourcePath' | 'hardLineBreaks' | 'output'> & {
+export type SlideRun = Pick<PostRun, 'obsidian' | 'filter' | 'afterCiteproc' | 'metadata' | 'citationKeys' | 'bibliography' | 'csl' | 'resourcePath' | 'hardLineBreaks' | 'output'> & {
 	/** The filter that makes the slides, on disk. */
 	slides: string;
 };

@@ -34,11 +34,21 @@
 --- `--citeproc` because pandoc runs them in the order you write them, and
 --- citeproc can only resolve citations that already exist when it runs.
 ---
---- `src/core/citations.ts` repeats `read_bib`, `key_of` and `spelled`, so the
---- plugin can say which citations will be lost before running this. Change one,
---- change both.
+--- This is the only place that decides what cites. A plugin says which
+--- citations will be lost by running pandoc with this filter first, asking for
+--- a report (`lost-citations-out`), and gives it what only the vault knows:
+--- each linked note's citation key (`citation-keys`).
 
 local keys = {}
+
+--- Each linked note's citation key, by the linkpath its links use, from the
+--- plugin: `[[Marsh (2024) The Quiet Archive]]` cites the key its note has.
+local paper_keys = {}
+
+--- Where to write the report for the plugin's check, and what goes in it:
+--- every wikilink turned into words, with the key it was read as.
+local report_to = nil
+local lost = {}
 
 --- Whether `keys` holds every key there is: not once a bibliography is something
 --- other than a .bib, or one that could not be read, since then an unknown key
@@ -77,17 +87,37 @@ end
 --- `--bibliography=x` sets this metadata field, and so does a `bibliography:`
 --- line in the document's own front matter. Either can be one path or a list,
 --- so both shapes are unwrapped here rather than at the call site.
+---
+--- The plugin's two files come as paths, and go: nothing of them belongs in
+--- the document. Each is JSON, read as it is, since metadata is read as
+--- Markdown and would make `a--b` a dash.
 local function load(meta)
   local bibliography = meta.bibliography
-  if not bibliography then return nil end
-
-  -- In pandoc 3 a list of them is a List, not the MetaList of pandoc 2.
-  if bibliography.t == 'MetaList' or pandoc.utils.type(bibliography) == 'List' then
-    for _, entry in ipairs(bibliography) do read_bib(pandoc.utils.stringify(entry)) end
-  else
-    read_bib(pandoc.utils.stringify(bibliography))
+  if bibliography then
+    -- In pandoc 3 a list of them is a List, not the MetaList of pandoc 2.
+    if bibliography.t == 'MetaList' or pandoc.utils.type(bibliography) == 'List' then
+      for _, entry in ipairs(bibliography) do read_bib(pandoc.utils.stringify(entry)) end
+    else
+      read_bib(pandoc.utils.stringify(bibliography))
+    end
   end
-  return nil
+
+  if meta['citation-keys'] then
+    local file = io.open(pandoc.utils.stringify(meta['citation-keys']), 'r')
+    if file then
+      local ok, map = pcall(pandoc.json.decode, file:read('a'), false)
+      file:close()
+      if ok and type(map) == 'table' then
+        for linkpath, key in pairs(map) do
+          if type(linkpath) == 'string' and type(key) == 'string' then paper_keys[linkpath] = key end
+        end
+      end
+    end
+  end
+  if meta['lost-citations-out'] then report_to = pandoc.utils.stringify(meta['lost-citations-out']) end
+  meta['citation-keys'] = nil
+  meta['lost-citations-out'] = nil
+  return meta
 end
 
 --- The citation key a wikilink target names, or nil when it names none.
@@ -224,12 +254,21 @@ local function link(el)
   -- What a reader can follow stays a link, even when its last part names a
   -- paper: `https://github.com/x/smith2020` is a web page.
   if reachable(el, target) then return nil end
-  local key = key_of(target)
+  -- The linkpath, as the plugin names it: without a heading or block
+  -- reference, and without spaces around it.
+  local linkpath = target:gsub('[#^].*$', ''):match('^%s*(.-)%s*$')
+  local name = key_of(target)
+  local key = paper_keys[linkpath] or name
   if keys[key] then
     -- Without an alias the link's words are its target.
     local alias = pandoc.utils.stringify(el.content)
     local prefix, suffix, suppressed
-    if alias ~= target then prefix, suffix, suppressed = spelled(alias, key) end
+    if alias ~= target then
+      prefix, suffix, suppressed = spelled(alias, key)
+      -- A link to a note named otherwise can spell out the note's name,
+      -- `[[Marsh (2024)|see Marsh (2024), p. 4]]`, and still cite its key.
+      if prefix == nil and name ~= key then prefix, suffix, suppressed = spelled(alias, name) end
+    end
     local citation = pandoc.Citation(key, suppressed and 'SuppressAuthor' or 'NormalCitation')
 
     -- What the alias says wins over a page after `#`: it is the one Obsidian
@@ -253,11 +292,28 @@ local function link(el)
     return pandoc.Cite({ pandoc.Str(text) }, { citation })
   end
 
+  if el.classes:includes('wikilink') then table.insert(lost, { target = linkpath, key = key }) end
   if pandoc.utils.stringify(el.content) == el.target then
-    local name, ref = target:match('^([^#]*)#?(.*)$')
-    return pandoc.Inlines(name ~= '' and name or (ref:gsub('^%^', '')))
+    local page, ref = target:match('^([^#]*)#?(.*)$')
+    return pandoc.Inlines(page ~= '' and page or (ref:gsub('^%^', '')))
   end
   return el.content
+end
+
+--- The report for the plugin's check, when it asked for one: the wikilinks
+--- turned into words, and every key read, so it can say which key a missing
+--- one most likely was.
+local function report()
+  if not report_to then return nil end
+  local all = {}
+  for key in pairs(keys) do table.insert(all, key) end
+  table.sort(all)
+  local file = io.open(report_to, 'w')
+  if file then
+    file:write(pandoc.json.encode({ lost = lost, keys = all }))
+    file:close()
+  end
+  return nil
 end
 
 --- An in-text citation that swallowed the wikilink after it, given back.
@@ -352,15 +408,17 @@ local function group(inlines)
   return out
 end
 
--- Five passes, in this order, and not one filter with all of them in it: a
+-- Six passes, in this order, and not one filter with all of them in it: a
 -- single filter walks inlines before it reaches the metadata, so every link
 -- would be tested against a bibliography that had not been read yet, and a
 -- wikilink an in-text citation swallowed is given back before links are read,
 -- and before an unknown `@word` it was swallowed by goes back to its words.
+-- The report comes last, once every link is read.
 return {
   { Meta = load },
   { Cite = unswallow },
   { Cite = unknown },
   { Link = link },
   { Inlines = group },
+  { Pandoc = report },
 }

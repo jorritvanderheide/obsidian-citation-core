@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { bibEntries, byline } from '../src/core/bibliography';
-import { bibKeys } from '../src/core/citations';
 
 // As Better BibTeX exports them: biblatex, Unicode as it is.
 const BIB = `\uFEFF@comment{jabref-meta: x}
@@ -36,11 +35,6 @@ describe('bibEntries', () => {
 
 	it('reads every work, and no other entry, in the file’s order', () => {
 		expect(entries.map((entry) => entry.key)).toEqual(['jacobsAuthenticityCrisis2024', 'heide2020', 'okafor2019', 'who2023']);
-	});
-
-	it('reads only works the filter would read a key from', () => {
-		const keys = bibKeys(BIB);
-		for (const entry of entries) expect(keys.has(entry.key)).toBe(true);
 	});
 
 	it('reads the title as plain text', () => {

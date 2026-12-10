@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { citeByKey, dropPluginBlocks, embedNotes, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, segments, splitComments, splitFrontmatter, stripBlockIds, stripComments, stripTags, unshown, wikilinked, wikilinks } from '../src/core/markdown';
+import { dropPluginBlocks, embedNotes, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, segments, splitComments, splitFrontmatter, stripBlockIds, stripComments, stripTags, unshown, wikilinked, wikilinks } from '../src/core/markdown';
 
 describe('segments', () => {
 	// Each of these took seconds to a minute when every level of nesting read
@@ -380,41 +380,6 @@ describe('wikilinks', () => {
 	});
 });
 
-describe('citeByKey', () => {
-	const keys: Record<string, string> = { 'Marsh (2024) The Quiet Archive': 'marsh2024', oldkey: 'newkey', '@oldkey': 'newkey', 'Literature/oldkey.md': 'newkey' };
-	const keyFor = (linkpath: string) => keys[linkpath] ?? null;
-
-	it('points a link to a note named for its title at the note’s key', () => {
-		expect(citeByKey('as [[Marsh (2024) The Quiet Archive]] shows', keyFor)).toBe('as [[marsh2024]] shows');
-	});
-
-	it('follows a key Better BibTeX changed, keeping the page and the alias', () => {
-		expect(citeByKey('[[oldkey#p. 12|label]] [[oldkey|see oldkey, p. 4]]', keyFor)).toBe('[[newkey#p. 12|label]] [[newkey|see newkey, p. 4]]');
-	});
-
-	it('keeps the pipe a table cell escaped', () => {
-		expect(citeByKey('| [[oldkey\\|see oldkey, p. 4]] | [[oldkey#p. 12\\|x]] |', keyFor)).toBe('| [[newkey\\|see newkey, p. 4]] | [[newkey#p. 12\\|x]] |');
-	});
-
-	it('keeps the author left out when the key changes', () => {
-		expect(citeByKey('[[oldkey|-oldkey, p. 4]]', keyFor)).toBe('[[newkey|-newkey, p. 4]]');
-	});
-
-	it('reads the target however Obsidian wrote it', () => {
-		expect(citeByKey('[[@oldkey|@oldkey]] [[Literature/oldkey.md]]', keyFor)).toBe('[[newkey|@newkey]] [[newkey]]');
-	});
-
-	it('leaves a link within the note alone, which Obsidian resolves to the note itself', () => {
-		const own = (linkpath: string) => (linkpath === '' ? 'ownkey' : null);
-		expect(citeByKey('[[#Summary]] [[#Summary|the summary]]', own)).toBe('[[#Summary]] [[#Summary|the summary]]');
-	});
-
-	it('leaves links without a key, embeds and code as written', () => {
-		const text = '[[My idea|this idea]] ![[oldkey]] `[[oldkey]]`';
-		expect(citeByKey(text, keyFor)).toBe(text);
-	});
-});
-
 describe('linkPosts', () => {
 	const urlFor = (linkpath: string) => (linkpath === 'Notes/My idea' || linkpath === 'My idea' ? 'https://bw20.nl/log/my-idea/' : null);
 	it('links a note with a post to the post, by its alias or its name', () => {
@@ -500,7 +465,6 @@ describe('wikilinks, with a bracket in the alias', () => {
 			{ target: 'k', words: 'a [b] c' },
 			{ target: 'k2', words: 'x]y' },
 		]);
-		expect(citeByKey('[[Old name|see [the] book]]', (linkpath) => (linkpath === 'Old name' ? 'marsh2024' : null))).toBe('[[marsh2024|see [the] book]]');
 	});
 });
 

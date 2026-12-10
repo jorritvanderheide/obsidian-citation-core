@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missingNoteFile, noteStylePath, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, inFolder, insideVault, withExtension, within } from '../src/core/paths';
+import { isBibFile, missingNoteFile, noteStylePath, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, inFolder, insideVault, withExtension, within } from '../src/core/paths';
 
 describe('expandHome', () => {
 	it('reads ~ as the home folder, and nothing else', () => {
@@ -125,5 +125,12 @@ describe('noteStylePath', () => {
 describe('missingNoteFile', () => {
 	it('names the property, the file and the setting that takes over without it', () => {
 		expect(missingNoteFile('csl', '/v/x.csl', 'Citation style')).toBe("This note's csl property asks for a citation style at /v/x.csl, and there's no file there. Fix the property, or take it out to use the Citation style setting.");
+	});
+});
+
+describe('isBibFile', () => {
+	it('is a .bib or .bibtex, whatever its case, as the filter reads them', () => {
+		expect(['lib.bib', 'LIB.BIB', 'x.bibtex'].map(isBibFile)).toEqual([true, true, true]);
+		expect(['lib.json', 'lib.yaml', 'bib'].map(isBibFile)).toEqual([false, false, false]);
 	});
 });
