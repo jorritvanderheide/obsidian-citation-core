@@ -72,6 +72,16 @@ describe('prepare', () => {
 		expect(prepare('Intro.\n\n![[My idea]]\n\n![[figure.png]]\n', vault, options).markdown).toBe('Intro.\n\n\n![](<C:/v/Attachments/figure.png>)\n');
 	});
 
+	it('leaves an Excalidraw drawing out, which Obsidian draws as a picture', () => {
+		const drawings: Vault = {
+			...vault,
+			resolve: (linkpath) =>
+				({ 'Plan.excalidraw': { path: 'Plan.excalidraw.md', file: '/v/Plan.excalidraw.md', frontmatter: { 'excalidraw-plugin': 'parsed' } }, Sketch: { path: 'Sketch.md', file: '/v/Sketch.md', frontmatter: { 'excalidraw-plugin': 'parsed' } } })[linkpath] ?? null,
+			read: () => '==⚠ Switch to EXCALIDRAW VIEW==\n\n# Excalidraw Data\n\nLabel text\n',
+		};
+		expect(prepare('Intro.\n\n![[Plan.excalidraw]]\n\n![[Sketch]]\n', drawings, options).markdown).toBe('Intro.\n\n\n');
+	});
+
 	it('puts an embedded note in when the vault can read it, and checks and cites its links as the note', () => {
 		const texts: Record<string, string> = {
 			'Notes/My idea.md': '---\ntags: [idea]\n---\n# Idea\n\nAs [[Marsh (2024) The Quiet Archive|Marsh]] and [[okafor2019]] show. %%mine%% ^idea\n',

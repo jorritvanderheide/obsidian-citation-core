@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- An embedded Excalidraw drawing is left out, as 1.x left out every embed:
+  its file is Markdown, so it went in with the drawing's data and a note to
+  switch views. A note named `….excalidraw.md`, or with an `excalidraw-plugin`
+  property, counts as one.
 - On Windows, `findOnPath` takes only a `.exe` or `.com`, which Node starts
   without a shell, and `exists` must say whether a file is there: `isFile`, now
   exported, says so. A `pandoc.cmd` earlier on the PATH, or a folder called

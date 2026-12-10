@@ -76,6 +76,17 @@ export interface Prepared {
 }
 
 /**
+ * Whether a note is an Excalidraw drawing, which Obsidian draws as a picture:
+ * its file is Markdown, with the drawing's data and a note to switch views in
+ * it, which no reader of the export should get. Left out, as other embeds
+ * that aren't notes are.
+ */
+function drawing(linked: Linked): boolean {
+	const frontmatter = linked.frontmatter;
+	return linked.path.toLowerCase().endsWith('.excalidraw.md') || (frontmatter !== null && typeof frontmatter === 'object' && 'excalidraw-plugin' in frontmatter);
+}
+
+/**
  * The note, made into pandoc's input.
  *
  * First what never leaves: comments. Then, when the vault can read a note,
@@ -102,7 +113,7 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 	const visible = stripComments(body);
 	const embedded = (linkpath: string) => {
 		const linked = resolve(linkpath);
-		if (linked === null || !linked.path.endsWith('.md')) return null;
+		if (linked === null || !linked.path.endsWith('.md') || drawing(linked)) return null;
 		const text = vault.read?.(linked.path) ?? null;
 		return text === null ? null : { path: linked.path, text };
 	};
