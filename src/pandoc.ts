@@ -210,5 +210,11 @@ export async function pandocFor(setting: string, vault: string, settings = SETTI
  */
 export async function runCheck(pandoc: Pandoc, args: string[], markdown: string, lost: string): Promise<LostReport> {
 	await pandoc.run(args, markdown);
-	return readLostReport(await readFile(lost, 'utf8'));
+	let json: string;
+	try {
+		json = await readFile(lost, 'utf8');
+	} catch {
+		throw new ExportError("The check before the export ran, but pandoc wrote no report, so it can't say which citations would be lost. This is a bug. Please open an issue.");
+	}
+	return readLostReport(json);
 }

@@ -26,10 +26,15 @@ describe('readLostReport', () => {
 		expect(readLostReport('{"keys":["a","b"],"lost":[{"key":"c","target":"c"}]}')).toEqual({ lost: [{ target: 'c', key: 'c' }], keys: ['a', 'b'] });
 	});
 
-	it('reads an empty list, which pandoc writes as {}, as none, and leaves out what is not in its shape', () => {
+	it('reads an empty list, which pandoc writes as {}, as none', () => {
 		expect(readLostReport('{"keys":["a"],"lost":{}}')).toEqual({ lost: [], keys: ['a'] });
-		expect(readLostReport('{"keys":[1,"a"],"lost":[{"target":"x"},null,{"target":"y","key":"y"}]}')).toEqual({ lost: [{ target: 'y', key: 'y' }], keys: ['a'] });
-		expect(readLostReport('not json')).toEqual({ lost: [], keys: [] });
+		expect(readLostReport('{"keys":{},"lost":{}}')).toEqual({ lost: [], keys: [] });
+	});
+
+	it('calls anything else a bug, so the check never passes on it', () => {
+		for (const json of ['not json', 'null', '[]', '{"lost":[]}', '{"keys":[1],"lost":[]}', '{"keys":[],"lost":[{"target":"x"}]}', '{"keys":[],"lost":[null]}']) {
+			expect(() => readLostReport(json), json).toThrow('This is a bug.');
+		}
 	});
 });
 

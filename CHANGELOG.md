@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- A check report that isn't the filter's, or none at all, is called a bug
+  with a request for an issue (`readLostReport`, `runCheck`). Before, one
+  that didn't parse read as "nothing lost", and the export went ahead.
 - A pandoc that can't start, like a folder set where the program should be,
   says so: "Couldn't run pandoc at …: it should be the pandoc program, not
   the folder it's in." Before, it was blamed on your Pandoc arguments, or

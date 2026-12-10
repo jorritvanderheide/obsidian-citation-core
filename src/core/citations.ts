@@ -28,28 +28,37 @@ export interface LostReport {
 	keys: string[];
 }
 
+/** What a report that isn't the filter's says: the check can't pass on it. */
+const MALFORMED_REPORT = "The check before the export got a report from pandoc that isn't in the shape it should be, so it can't say which citations would be lost. This is a bug. Please open an issue.";
+
 /**
- * The filter's report, from its JSON. Whatever isn't in the shape it writes is
- * left out, and an empty list comes as `{}` from pandoc's JSON, which reads as
- * none.
+ * The filter's report, from its JSON. An empty list comes as `{}` from
+ * pandoc's JSON, and reads as none. Anything else not in the shape the filter
+ * writes is a bug, and throws: a check that passed on it would let lost
+ * citations through without a word.
  */
 export function readLostReport(json: string): LostReport {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(json);
 	} catch {
-		return { lost: [], keys: [] };
+		throw new Error(MALFORMED_REPORT);
 	}
-	const record = parsed !== null && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-	const lost = Array.isArray(record.lost)
-		? record.lost.flatMap((entry: unknown) => {
-				if (entry === null || typeof entry !== 'object') return [];
-				const { target, key } = entry as Record<string, unknown>;
-				return typeof target === 'string' && typeof key === 'string' ? [{ target, key }] : [];
-			})
-		: [];
-	const keys = Array.isArray(record.keys) ? record.keys.filter((key: unknown): key is string => typeof key === 'string') : [];
-	return { lost, keys };
+	if (parsed === null || typeof parsed !== 'object') throw new Error(MALFORMED_REPORT);
+	const { lost, keys } = parsed as Record<string, unknown>;
+	const empty = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0;
+	const list = (value: unknown) => (empty(value) ? [] : Array.isArray(value) ? (value as unknown[]) : null);
+	const entries = list(lost);
+	const read = list(keys);
+	if (entries === null || read === null || !read.every((key) => typeof key === 'string')) throw new Error(MALFORMED_REPORT);
+	return {
+		lost: entries.map((entry) => {
+			const { target, key } = (entry ?? {}) as Record<string, unknown>;
+			if (typeof target !== 'string' || typeof key !== 'string') throw new Error(MALFORMED_REPORT);
+			return { target, key };
+		}),
+		keys: read,
+	};
 }
 
 /** The citations about to be lost, each key once, in order. */
