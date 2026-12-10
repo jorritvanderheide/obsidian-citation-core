@@ -54,10 +54,16 @@ Each version is a tag, and a plugin pins only a tagged commit.
   `runCheck` needs only its `run`.
 - `src/index.ts` names what a plugin uses, where it exported every module
   whole. Gone from it, and still in their modules for the tests: the
-  pipeline's single steps, `installedPandoc`, `installedVersion`, `pandocAge`,
-  `explainPandocError`, `styleTitle`, `readLostReport`, `linkpathOf`, `cslPath`,
-  `within`, `LOCATOR_TERMS`, `isLocator`, `typedLocator`, `MARKDOWN_TEMPLATE`
-  and `documentMetadata`.
+  pipeline's single steps (`segments`, `splitComments`, `unshown` and the
+  rest), `NoteComment`, `installedPandoc`, `installedVersion`, `pandocAge`,
+  `pandocVersion`, `DEFAULT_PANDOC`, `OLDEST_PANDOC`, `tooOldPandoc`,
+  `oldPandoc`, `searchPath`, `programFolders`, `explainPandocError`,
+  `pandocFailure`, `styleTitle`, `readLostReport`, `reportIn`, `linkpathOf`,
+  `cslPath`, `within`, `LOCATOR_TERMS`, `isLocator`, `typedLocator`,
+  `MARKDOWN_TEMPLATE`, `documentMetadata`, `postMetadata`, `POST_KEYS`,
+  `withCitationKeys` and `Deck`. Gone with the built-in pandoc, from
+  `wasm.ts`: `builtInFolder`, `loadBuiltIn`, `downloadBuiltIn` and `runWasi`.
+  Gone with the old check: `Missing` and `Choice`.
 - **What only Due Credit decides moved to Due Credit:** `splitArgs`, `refused`
   and `inputFiles` (the guard on its Pandoc arguments), `choosePdfEngine`,
   `noteOverrides`, `noteStylePath` and `missingNoteFile`. The core keeps the
