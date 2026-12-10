@@ -41,17 +41,6 @@ function BlockQuote(quote)
   return quote
 end
 
---- A highlight, `==text==`, which pandoc's `mark` extension reads as a span.
---- A LaTeX body is pasted into a journal's class, which does not load the
---- `soul` package its `\hl` needs, so there it is plain text. A PDF, which is
---- `latex` to a filter too, keeps it: pandoc's own template loads `soul`.
-function Span(span)
-  if not span.classes:includes('mark') or FORMAT ~= 'latex' then return nil end
-  local output = (PANDOC_STATE.output_file or ''):lower()
-  if output:match('%.pdf$') then return nil end
-  return span.content
-end
-
 --- An image with an italic line right under it, `![[bed.png|Wooden bed]]`
 --- and `*A raised bed in March.*` on the next line: a figure, captioned with
 --- the italic line, the image keeping its alt text. Obsidian has no captions,

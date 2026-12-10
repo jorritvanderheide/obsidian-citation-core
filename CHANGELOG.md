@@ -33,6 +33,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
   `styled` with it, since every format now renders citations with citeproc.
   `--natbib` and `--biblatex` in your arguments, left from it, are still
   taken out, so they don't stop a PDF.
+  `obsidian.lua`'s rule that took highlights out of a `.tex` file goes with
+  it: no plugin writes one, and a PDF kept its highlights all along.
 - **Pandoc does the check, and the filter is the only reader of citations.**
   A plugin runs pandoc first with `checkArgs` (`runCheck`), the filter
   reports the links it turned into words and the keys it read, and

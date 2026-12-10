@@ -407,9 +407,6 @@ describe.skipIf(!installed())('a highlight', () => {
 		expect(exported('md')).toBe('Some ==marked== text.\n');
 	});
 
-	it('is plain text in a PDF, as its LaTeX need not load soul', () => {
-		expect(latexOf('Some ==marked== text.\n', 'marked')).toBe('Some marked text.\n');
-	});
 });
 
 describe.skipIf(!installed())('arguments of your own', () => {
