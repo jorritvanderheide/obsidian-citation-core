@@ -57,6 +57,41 @@ export function noteStyle(csl: string): boolean {
 }
 
 /**
+ * What pandoc's error output means, in plain words, for the failures a PDF
+ * usually meets: a LaTeX package the TeX distribution doesn't have, as with
+ * BasicTeX or a small MiKTeX, a font a `mainfont` of yours names that isn't
+ * installed, and a `--pdf-engine` that isn't. Null for anything else.
+ */
+export function explainPandocError(stderr: string): string | null {
+	const pkg = /LaTeX Error: File `([^']+)\.sty' not found/.exec(stderr)?.[1];
+	if (pkg !== undefined) {
+		return `Your TeX distribution doesn't have the LaTeX package ${pkg}, which the PDF needs. Install it with your TeX distribution's package manager (with TeX Live: tlmgr install ${pkg}), or install the full TeX Live.`;
+	}
+	const font = /fontspec Error:[\s\S]*?The font "([^"]+)" cannot be found/.exec(stderr)?.[1];
+	if (font !== undefined) {
+		return `The PDF asks for the font ${font}, and xelatex can't find it on your computer. Install the font, or change the font in your Pandoc arguments.`;
+	}
+	const engine = /^'([^']+)' not found\. Please select a different --pdf-engine/m.exec(stderr)?.[1];
+	if (engine !== undefined) {
+		return `The PDF needs ${engine}, and pandoc can't find it. Install it, or change the --pdf-engine in your Pandoc arguments.`;
+	}
+	return null;
+}
+
+/**
+ * The message for a pandoc that stopped with `stderr`: what it means first,
+ * when `explainPandocError` knows, and pandoc's own words after it, the first
+ * lines only, since a LaTeX log goes on for pages.
+ */
+export function pandocFailure(stderr: string): string {
+	const said = stderr.trim();
+	const explained = explainPandocError(said);
+	if (explained === null) return said;
+	const lines = said.split('\n');
+	return `${explained}\n\nPandoc said: ${lines.slice(0, 6).join('\n')}${lines.length > 6 ? '\n…' : ''}`;
+}
+
+/**
  * A `.csl` style's title, as Zotero lists it under Settings > Cite: the
  * first `<title>` in its `<info>`, with XML's escapes undone. Null for a
  * file without one.

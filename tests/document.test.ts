@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, type Run } from '../src/core/document';
+import { bibliographiesIn, documentMetadata, inputFiles, lineBreaks, noteStyle, pandocArgs, postArgs, postMetadata, postProperties, readReferences, refused, splitArgs, styled, styleTitle, explainPandocError, pandocFailure, type Run } from '../src/core/document';
 
 describe('documentMetadata', () => {
 	it('takes the title from the heading first, then the property, then the name', () => {
@@ -21,6 +21,44 @@ describe('documentMetadata', () => {
 	it('heads the list Bibliography under a style that cites in footnotes', () => {
 		expect(documentMetadata(null, null, 'n', true)['reference-section-title']).toBe('Bibliography');
 		expect(documentMetadata({ 'reference-section-title': 'Bronnen' }, null, 'n', true)['reference-section-title']).toBe('Bronnen');
+	});
+});
+
+// What pandoc 3.11 and TeX Live printed, for each failure.
+const MISSING_PACKAGE = "Error producing PDF.\n! LaTeX Error: File `nosuchpkgxyz.sty' not found.\n\nType X to quit or <RETURN> to proceed,\nor enter new name. (Default extension: sty)\n\nEnter file name: \n! Emergency stop.\n<read *> \n         \nl.52 \\usepackage";
+const MISSING_FONT = 'Error producing PDF.\n! Package fontspec Error: \n(fontspec)                The font "No Such Font" cannot be found; this may\n(fontspec)                be but usually is not a fontspec bug.';
+const MISSING_ENGINE = "'xelatex' not found. Please select a different --pdf-engine or install 'xelatex'";
+
+describe('explainPandocError', () => {
+	it('names a LaTeX package the TeX distribution lacks', () => {
+		expect(explainPandocError(MISSING_PACKAGE)).toContain('the LaTeX package nosuchpkgxyz');
+		expect(explainPandocError(MISSING_PACKAGE)).toContain('tlmgr install nosuchpkgxyz');
+	});
+
+	it('names a font that is not installed', () => {
+		expect(explainPandocError(MISSING_FONT)).toContain('the font No Such Font');
+	});
+
+	it('names a PDF engine pandoc cannot find', () => {
+		expect(explainPandocError(MISSING_ENGINE)).toContain('The PDF needs xelatex');
+	});
+
+	it('knows nothing of any other failure', () => {
+		expect(explainPandocError('pandoc: some other problem')).toBeNull();
+	});
+});
+
+describe('pandocFailure', () => {
+	it('puts the meaning first and the start of what pandoc said after it', () => {
+		const message = pandocFailure(MISSING_PACKAGE);
+		expect(message.startsWith("Your TeX distribution doesn't have")).toBe(true);
+		expect(message).toContain('Pandoc said: Error producing PDF.');
+		expect(message).not.toContain('l.52');
+		expect(message.endsWith('…')).toBe(true);
+	});
+
+	it('gives anything else as pandoc said it', () => {
+		expect(pandocFailure('  pandoc: some other problem\n')).toBe('pandoc: some other problem');
 	});
 });
 

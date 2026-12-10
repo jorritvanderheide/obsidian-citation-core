@@ -15,7 +15,7 @@ import boldItalic from '../fonts/OpenSans-BoldItalic.ttf';
 import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
 import { Mounts } from './core/built-in';
-import { MARKDOWN_TEMPLATE } from './core/document';
+import { MARKDOWN_TEMPLATE, pandocFailure } from './core/document';
 
 /** A failure already written as a sentence for the person reading it. */
 export class ExportError extends Error {}
@@ -147,7 +147,7 @@ export function installedPandoc(executable: string, cwd: string, settings = SETT
 				child.on('error', (error: NodeJS.ErrnoException) => reject(error.code === 'ENOENT' ? missing() : error));
 				child.on('close', (code) => {
 					if (code === 0) resolve(stderr.trim());
-					else reject(new ExportError(stderr.trim() || stopped(code)));
+					else reject(new ExportError(pandocFailure(stderr) || stopped(code)));
 				});
 				child.stdin.end(input);
 			}),
@@ -176,7 +176,7 @@ export function builtInPandoc(module: WebAssembly.Module, vault: string): Pandoc
 		},
 		run: async (args, input) => {
 			const { code, stderr } = await once(args, input);
-			if (code !== 0) throw new ExportError(stderr.trim() || stopped(code));
+			if (code !== 0) throw new ExportError(pandocFailure(stderr) || stopped(code));
 			return stderr.trim();
 		},
 	};
