@@ -61,6 +61,20 @@ export function readLostReport(json: string): LostReport {
 	};
 }
 
+/**
+ * The filter's report, from pandoc's JSON output of the check: the text the
+ * filter put in the document's metadata, or null when there's none, which is
+ * a bug.
+ */
+export function reportIn(ast: string): string | null {
+	try {
+		const report = (JSON.parse(ast) as { meta?: Record<string, { t?: unknown; c?: unknown }> }).meta?.['citation-report'];
+		return report?.t === 'MetaString' && typeof report.c === 'string' ? report.c : null;
+	} catch {
+		return null;
+	}
+}
+
 /** The citations about to be lost, each key once, in order. */
 export interface Lost {
 	/** Links to paper notes whose key the bibliography lacks: usually a key Better BibTeX changed. */

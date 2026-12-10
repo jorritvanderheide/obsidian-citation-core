@@ -13,8 +13,8 @@ import bold from '../fonts/OpenSans-Bold.ttf';
 import boldItalic from '../fonts/OpenSans-BoldItalic.ttf';
 import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
-import { readLostReport, type LostReport } from './core/citations';
-import { MARKDOWN_TEMPLATE, pandocFailure } from './core/document';
+import { readLostReport, reportIn, type LostReport } from './core/citations';
+import { MARKDOWN_TEMPLATE, pandocFailure, withCitationKeys } from './core/document';
 import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, pandocVersion, searchPath, tooOldPandoc } from './core/installed';
 
 /** A failure already written as a sentence for the person reading it. */
@@ -46,11 +46,11 @@ const stopped = (code: number | null) =>
  * Pandoc takes all of them as paths. A plugin ships as one `main.js`, so the
  * filters and the template are bundled into it as text, and the font as bytes,
  * and written out for each export. The metadata is JSON, which pandoc reads as
- * the YAML it is, and so are the linked notes' citation keys, from `prepare`,
- * for the filter. A post's references come back in a file of their own, which
- * `references` names and pandoc writes (`post-references.lua`). A note's
+ * the YAML it is, with the linked notes' citation keys in it for the filter
+ * (`withCitationKeys`). A post's references come back in a file of their own,
+ * which `references` names and pandoc writes (`post-references.lua`). A note's
  * slides come back the same way, in the file `slideshow` names, and the
- * check's report in `lost` (`checkArgs`).
+ * check's JSON in `checked` (`checkArgs`).
  */
 export async function withFiles<T>(
 	prepared: { metadata: Record<string, unknown>; citationKeys: Record<string, string> },
@@ -63,10 +63,8 @@ export async function withFiles<T>(
 		template: string;
 		fonts: string;
 		metadata: string;
-		citationKeys: string;
 		references: string;
 		slideshow: string;
-		lost: string;
 		checked: string;
 	}) => Promise<T>,
 ): Promise<T> {
@@ -81,10 +79,8 @@ export async function withFiles<T>(
 			template: join(dir, 'markdown.template'),
 			fonts: join(dir, 'fonts'),
 			metadata: join(dir, 'metadata.json'),
-			citationKeys: join(dir, 'citation-keys.json'),
 			references: join(dir, 'references.json'),
 			slideshow: join(dir, 'slideshow.html'),
-			lost: join(dir, 'lost.json'),
 			checked: join(dir, 'checked.json'),
 		};
 		await writeFile(files.obsidian, obsidian);
@@ -98,8 +94,7 @@ export async function withFiles<T>(
 		await writeFile(join(files.fonts, 'OpenSans-Italic.ttf'), italic);
 		await writeFile(join(files.fonts, 'OpenSans-Bold.ttf'), bold);
 		await writeFile(join(files.fonts, 'OpenSans-BoldItalic.ttf'), boldItalic);
-		await writeFile(files.metadata, JSON.stringify(prepared.metadata));
-		await writeFile(files.citationKeys, JSON.stringify(prepared.citationKeys));
+		await writeFile(files.metadata, JSON.stringify(withCitationKeys(prepared.metadata, prepared.citationKeys)));
 		return await use(files);
 	} finally {
 		await rm(dir, { recursive: true, force: true });
@@ -216,16 +211,19 @@ export async function pandocFor(setting: string, vault: string, settings = SETTI
 
 /**
  * Run the check before a run, `args` from `checkArgs`, on `markdown`, the
- * prepared note, and read the filter's report from `lost`, the file those
- * arguments name.
+ * prepared note, and read the filter's report from `checked`, the JSON those
+ * arguments have pandoc write.
  */
-export async function runCheck(pandoc: Pick<Pandoc, 'run'>, args: string[], markdown: string, lost: string): Promise<LostReport> {
+export async function runCheck(pandoc: Pick<Pandoc, 'run'>, args: string[], markdown: string, checked: string): Promise<LostReport> {
 	await pandoc.run(args, markdown);
-	let json: string;
+	let report: string | null = null;
 	try {
-		json = await readFile(lost, 'utf8');
+		report = reportIn(await readFile(checked, 'utf8'));
 	} catch {
+		// No output at all: said below, as no report.
+	}
+	if (report === null) {
 		throw new ExportError("The check before the export ran, but pandoc wrote no report, so it can't say which citations would be lost. This is a bug. Please open an issue.");
 	}
-	return readLostReport(json);
+	return readLostReport(report);
 }

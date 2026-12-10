@@ -134,8 +134,6 @@ export interface Run {
 	fonts: string;
 	/** The document's metadata, as JSON on disk. */
 	metadata: string;
-	/** Each linked note's citation key, from `prepare`, as JSON on disk, for the filter. */
-	citationKeys: string;
 	/** The bibliography, on disk, or null to export without citations. */
 	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
@@ -180,7 +178,6 @@ function reading(run: Reading): string[] {
 		`--metadata-file=${run.metadata}`,
 		`--lua-filter=${run.obsidian}`,
 		`--lua-filter=${run.filter}`,
-		`--metadata=citation-keys=${run.citationKeys}`,
 	];
 	if (run.bibliography) args.push(`--bibliography=${run.bibliography}`);
 	args.push(`--resource-path=${run.resourcePath}`);
@@ -188,17 +185,29 @@ function reading(run: Reading): string[] {
 }
 
 /** What every run reads a note with. */
-type Reading = Pick<Run, 'hardLineBreaks' | 'metadata' | 'citationKeys' | 'obsidian' | 'filter' | 'bibliography' | 'resourcePath'>;
+type Reading = Pick<Run, 'hardLineBreaks' | 'metadata' | 'obsidian' | 'filter' | 'bibliography' | 'resourcePath'>;
+
+/**
+ * The document's metadata with each linked note's citation key, from
+ * `prepare`, for the filter: JSON written as hexadecimal, since pandoc reads
+ * metadata as Markdown, and a run of hexadecimal digits is one word it leaves
+ * alone. The filter takes it out again, so it never reaches a file.
+ */
+export function withCitationKeys(metadata: Record<string, unknown>, citationKeys: Record<string, string>): Record<string, unknown> {
+	if (Object.keys(citationKeys).length === 0) return metadata;
+	const hex = Array.from(new TextEncoder().encode(JSON.stringify(citationKeys)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+	return { ...metadata, 'citation-keys': hex };
+}
 
 /**
  * Pandoc's arguments for the check before a run: the note read as the run
- * will read it, your arguments, so a `--bibliography` of yours counts, and the
- * filter's report of the links it turned into words, written to `lost`
- * (`readLostReport`). No citeproc, and pandoc's own reading of the document,
- * as JSON, goes to `output`, which nobody reads.
+ * will read it, your arguments, so a `--bibliography` of yours counts, and a
+ * request for the filter's report of the links it turned into words, which
+ * comes back in the metadata of pandoc's JSON, written to `output`
+ * (`reportIn`). No citeproc.
  */
-export function checkArgs(run: Reading & Pick<Run, 'extra'> & { lost: string; output: string }): string[] {
-	return [...reading(run), ...run.extra.filter((arg) => !CITATION_COMMANDS.includes(arg)), `--metadata=lost-citations-out=${run.lost}`, '--to=json', `--output=${run.output}`];
+export function checkArgs(run: Reading & Pick<Run, 'extra'> & { output: string }): string[] {
+	return [...reading(run), ...run.extra.filter((arg) => !CITATION_COMMANDS.includes(arg)), '--metadata=citation-report=true', '--to=json', `--output=${run.output}`];
 }
 
 /**
@@ -389,8 +398,6 @@ export interface PostRun {
 	afterCiteproc: string;
 	/** The post's metadata, from `postMetadata`, as JSON on disk. */
 	metadata: string;
-	/** Each linked note's citation key, from `prepare`, as JSON on disk, for the filter. */
-	citationKeys: string;
 	/** The bibliography, on disk, or null to post without citations. */
 	bibliography: string | null;
 	/** A `.csl` file, or null for pandoc's built-in style. */
@@ -433,7 +440,7 @@ export function postArgs(post: Post, run: PostRun): string[] {
 	return args;
 }
 
-export type SlideRun = Pick<PostRun, 'obsidian' | 'filter' | 'afterCiteproc' | 'metadata' | 'citationKeys' | 'bibliography' | 'csl' | 'resourcePath' | 'hardLineBreaks' | 'output'> & {
+export type SlideRun = Pick<PostRun, 'obsidian' | 'filter' | 'afterCiteproc' | 'metadata' | 'bibliography' | 'csl' | 'resourcePath' | 'hardLineBreaks' | 'output'> & {
 	/** The filter that makes the slides, on disk. */
 	slides: string;
 };

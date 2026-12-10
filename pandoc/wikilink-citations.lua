@@ -36,8 +36,11 @@
 ---
 --- This is the only place that decides what cites. A plugin says which
 --- citations will be lost by running pandoc with this filter first, asking for
---- a report (`lost-citations-out`), and gives it what only the vault knows:
---- each linked note's citation key (`citation-keys`).
+--- a report (`citation-report`), and gives it what only the vault knows:
+--- each linked note's citation key (`citation-keys`). Both go through pandoc's
+--- metadata, so the filter opens no file of its own for them: Lua opens files
+--- by bytes, which can miss a temporary folder under a user name like Jörg on
+--- Windows.
 
 local keys = {}
 
@@ -74,9 +77,9 @@ local function linkpath_of(target)
   return trim((target:gsub('[#^].*$', '')))
 end
 
---- Where to write the report for the plugin's check, and what goes in it:
+--- Whether the plugin asked for a report for its check, and what goes in it:
 --- every wikilink turned into words, with the key it was read as.
-local report_to = nil
+local report_wanted = false
 local lost = {}
 
 --- Whether `keys` holds every key there is: not once a bibliography is something
@@ -117,9 +120,10 @@ end
 --- line in the document's own front matter. Either can be one path or a list,
 --- so both shapes are unwrapped here rather than at the call site.
 ---
---- The plugin's two files come as paths, and go: nothing of them belongs in
---- the document. Each is JSON, read as it is, since metadata is read as
---- Markdown and would make `a--b` a dash.
+--- The plugin's key map and its request for a report go again once read:
+--- nothing of them belongs in the document. The key map is JSON written as
+--- hexadecimal, since metadata is read as Markdown, which would make `a--b` a
+--- dash and `*a*` emphasis, and a run of hexadecimal digits is one word.
 local function load(meta)
   local bibliography = meta.bibliography
   if bibliography then
@@ -132,20 +136,18 @@ local function load(meta)
   end
 
   if meta['citation-keys'] then
-    local file = io.open(pandoc.utils.stringify(meta['citation-keys']), 'r')
-    if file then
-      local ok, map = pcall(pandoc.json.decode, file:read('a'), false)
-      file:close()
-      if ok and type(map) == 'table' then
-        for linkpath, key in pairs(map) do
-          if type(linkpath) == 'string' and type(key) == 'string' then paper_keys[trim(linkpath)] = key end
-        end
+    local hex = pandoc.utils.stringify(meta['citation-keys'])
+    local text = hex:gsub('%x%x', function(pair) return string.char(tonumber(pair, 16)) end)
+    local ok, map = pcall(pandoc.json.decode, text, false)
+    if ok and type(map) == 'table' then
+      for linkpath, key in pairs(map) do
+        if type(linkpath) == 'string' and type(key) == 'string' then paper_keys[trim(linkpath)] = key end
       end
     end
   end
-  if meta['lost-citations-out'] then report_to = pandoc.utils.stringify(meta['lost-citations-out']) end
+  report_wanted = meta['citation-report'] ~= nil
   meta['citation-keys'] = nil
-  meta['lost-citations-out'] = nil
+  meta['citation-report'] = nil
   return meta
 end
 
@@ -329,18 +331,15 @@ end
 
 --- The report for the plugin's check, when it asked for one: the wikilinks
 --- turned into words, and every key read, so it can say which key a missing
---- one most likely was.
-local function report()
-  if not report_to then return nil end
+--- one most likely was. In the document's metadata, as JSON, which the check
+--- reads from pandoc's own JSON output.
+local function report(doc)
+  if not report_wanted then return nil end
   local all = {}
   for key in pairs(keys) do table.insert(all, key) end
   table.sort(all)
-  local file = io.open(report_to, 'w')
-  if file then
-    file:write(pandoc.json.encode({ lost = lost, keys = all }))
-    file:close()
-  end
-  return nil
+  doc.meta['citation-report'] = pandoc.json.encode({ lost = lost, keys = all })
+  return doc
 end
 
 --- An in-text citation that swallowed the wikilink after it, given back.

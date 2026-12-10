@@ -6,6 +6,13 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- The key map and the check's report go through pandoc, not through files the
+  filter opens: the map in the metadata file, as hexadecimal
+  (`withCitationKeys`), and the report in the metadata of pandoc's JSON
+  output (`citation-report`, `reportIn`). Lua opens files by bytes, which can
+  miss a temporary folder under a user name like Jörg on Windows. A run takes
+  no `citationKeys` path any more, `withFiles` writes no `citationKeys` or
+  `lost` file, and `runCheck` reads `checked`.
 - `citationLink` names the note without its folder in the label,
   `[[Literature/a|-a]]`: the filter finds the name there only as a word of its
   own, so `-Literature/a` cited with the author after all.

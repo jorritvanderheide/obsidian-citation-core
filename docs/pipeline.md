@@ -129,9 +129,13 @@ no `[@key]` citations.
 
 Before a run, a plugin asks pandoc which citations are about to be lost. It runs
 pandoc on the prepared note with the reading arguments, your own arguments and
-the filter, without citeproc (`checkArgs`, `runCheck`), and the filter writes a report to the file
-`lost-citations-out` names: every wikilink it turned into words, by its
-linkpath and the key it read it as, and every key in the bibliographies.
+the filter, without citeproc (`checkArgs`, `runCheck`). The filter puts a
+report in the metadata of pandoc's JSON output (`citation-report`,
+`reportIn`): every wikilink it turned into words, by its linkpath and the key
+it read it as, and every key in the bibliographies. The vault's side, each
+linked note's citation key, goes in the metadata file (`withCitationKeys`).
+Neither is a file the filter opens: Lua opens files by bytes, which can miss a
+temporary folder under a user name like Jörg on Windows.
 `lostCitations` sorts the links by `linked`:
 
 - **A paper note** whose key the bibliography lacks is listed by that key,
