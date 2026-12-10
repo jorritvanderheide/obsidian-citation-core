@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibEntries, byline } from '../src/core/bibliography';
+import { bibEntries, byline, cslEntries, referenceEntries, worksIn } from '../src/core/bibliography';
 import { bibKeys } from '../src/core/citations';
 
 // As Better BibTeX exports them: biblatex, Unicode as it is.
@@ -74,5 +74,48 @@ describe('byline', () => {
 		expect(byline(entry(['Marsh', 'Lee', 'Okafor']))).toBe('Marsh et al. 2024');
 		expect(byline(entry(['Marsh', 'Lee'], true))).toBe('Marsh et al. 2024');
 		expect(byline({ key: 'k', names: [], more: false, year: '', title: '' })).toBe('');
+	});
+});
+
+describe('cslEntries', () => {
+	it('reads who, when and what from CSL JSON, as Zotero exports it', () => {
+		const json = JSON.stringify([
+			{ id: 'marsh2024', type: 'article-journal', title: 'The Quiet Archive', author: [{ family: 'Marsh', given: 'Ann' }, { family: 'Lee' }], issued: { 'date-parts': [[2024, 3]] } },
+			{ id: 'who2020', type: 'report', title: 'Guidance', author: [{ literal: 'World Health Organization' }], issued: { raw: 'spring 2020' } },
+			{ id: 'eds2019', type: 'book', title: 'Edited', editor: [{ family: 'Ode' }] },
+			{ id: 7, type: 'book', title: 'A number for an id' },
+		]);
+		expect(cslEntries(json)).toEqual([
+			{ key: 'marsh2024', names: ['Marsh', 'Lee'], more: false, year: '2024', title: 'The Quiet Archive' },
+			{ key: 'who2020', names: ['World Health Organization'], more: false, year: '2020', title: 'Guidance' },
+			{ key: 'eds2019', names: ['Ode'], more: false, year: '', title: 'Edited' },
+		]);
+	});
+
+	it('reads nothing from a file that is no list of items', () => {
+		expect(cslEntries('{"id":"a"}')).toEqual([]);
+		expect(cslEntries('[{"id":"a",')).toEqual([]);
+	});
+});
+
+describe('referenceEntries', () => {
+	it('reads a file by its kind, and nothing from a kind the filter does not read', () => {
+		expect(referenceEntries('lib.bib', '@book{a, title={A}}').map((entry) => entry.key)).toEqual(['a']);
+		expect(referenceEntries('lib.JSON', '[{"id":"b"}]').map((entry) => entry.key)).toEqual(['b']);
+		expect(referenceEntries('lib.yaml', '- id: c')).toEqual([]);
+	});
+});
+
+describe('worksIn', () => {
+	it('lists the works in every file, each key once, as the first file has it', () => {
+		const works = worksIn([
+			{ path: 'mine.bib', text: '@book{a, title={Mine}}\n@book{b, title={B}}' },
+			{ path: 'lab.json', text: '[{"id":"a","title":"Lab"},{"id":"c","title":"C"}]' },
+		]);
+		expect(works.map((entry) => [entry.key, entry.title])).toEqual([
+			['a', 'Mine'],
+			['b', 'B'],
+			['c', 'C'],
+		]);
 	});
 });

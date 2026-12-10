@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, inFolder, insideVault, withExtension, within } from '../src/core/paths';
+import { bibliographyPaths, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, inFolder, insideVault, withExtension, within } from '../src/core/paths';
 
 describe('expandHome', () => {
 	it('reads ~ as the home folder, and nothing else', () => {
@@ -111,5 +111,13 @@ describe('inFolder', () => {
 		expect(inFolder('Literature/a.md', 'Literature')).toBe(true);
 		expect(inFolder('Literature/a.md', 'Literature/')).toBe(true);
 		expect(inFolder('Literature notes/a.md', 'Literature')).toBe(false);
+	});
+});
+
+describe('bibliographyPaths', () => {
+	it('reads one path on each line, each where settingPath puts it', () => {
+		expect(bibliographyPaths('Literature/library.bib', '/v', '/home/ann')).toEqual(['/v/Literature/library.bib']);
+		expect(bibliographyPaths('  mine.bib \r\n\n~/Zotero/lab.json\n', '/v', '/home/ann')).toEqual(['/v/mine.bib', '/home/ann/Zotero/lab.json']);
+		expect(bibliographyPaths('', '/v', '/home/ann')).toEqual([]);
 	});
 });
