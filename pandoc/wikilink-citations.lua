@@ -287,9 +287,17 @@ end
 --- Only when the filter knows every key, though: from a bibliography it can't
 --- read, `@jack` may be an entry, and citeproc is left to say. In brackets,
 --- `[@typo]` was meant as a citation, and stays one.
+---
+--- A pandoc-crossref label, `@fig:sales` or `@Tbl:results`, stays too: a
+--- user's `--filter pandoc-crossref` runs after this one, and turns it into
+--- "Figure 1" only when it is still a citation.
+local CROSSREF = { fig = true, tbl = true, eq = true, sec = true, lst = true }
+
 local function unknown(cite)
   local citation = cite.citations[1]
   if not every_key or #cite.citations ~= 1 or citation.mode ~= 'AuthorInText' or keys[citation.id] then return nil end
+  local prefix = citation.id:match('^(%a+):')
+  if prefix and CROSSREF[prefix:lower()] then return nil end
   return cite.content
 end
 

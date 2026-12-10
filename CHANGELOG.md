@@ -18,6 +18,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
   wikilink or in code. After `-@` the author is left out, and a `#` starts
   a page: `@marsh#12`.
 - `citationLink` can leave the author out: `[[key|-key]]`.
+- A pandoc-crossref label, like `@fig:sales`, stays a citation in the filter,
+  so a `--filter pandoc-crossref` after it can number it. Before, it went
+  back to its words, as a handle does.
 
 ## 0.6.0
 

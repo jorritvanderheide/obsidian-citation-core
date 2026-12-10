@@ -169,6 +169,13 @@ describe.skipIf(!installed())('a bare @word', () => {
 		expect(filtered('As @jack wrote', join(dir, 'library.json'))?.key).toBe('jack');
 	});
 
+	it('stays a citation when it is a pandoc-crossref label, for pandoc-crossref to read', () => {
+		expect(filtered('See @fig:sales')?.key).toBe('fig:sales');
+		expect(filtered('See @Tbl:results')?.key).toBe('Tbl:results');
+		expect(filtered('See @sec:method and @eq:one')?.key).toBe('sec:method');
+		expect(filtered('As @jack:x wrote')).toBeNull();
+	});
+
 	it('goes back to its words with a .bibtex too, which is read like a .bib', () => {
 		const bibtex = join(dir, 'library.bibtex');
 		writeFileSync(bibtex, readFileSync(bib));
