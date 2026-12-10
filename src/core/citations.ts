@@ -143,5 +143,5 @@ function edits(a: string, b: string, max: number): number {
  */
 export function keyPropertyStatus(frontmatters: readonly unknown[], property: string): string | null {
 	if (frontmatters.some((frontmatter) => propertyKey(frontmatter, property) !== null)) return null;
-	return `No note in your vault has a ${property} property, so a link to a paper note only becomes a citation when the note is named for its key.`;
+	return `No note in your vault has a ${property} property, so a link to a paper note only becomes a citation when the note is named for its key, and a key Better BibTeX changes isn't caught before an export.`;
 }

@@ -15,10 +15,20 @@ import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
 import { readLostReport, type LostReport } from './core/citations';
 import { MARKDOWN_TEMPLATE, pandocFailure } from './core/document';
-import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, pandocVersion, tooOldPandoc } from './core/installed';
+import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, pandocVersion, searchPath, tooOldPandoc } from './core/installed';
 
 /** A failure already written as a sentence for the person reading it. */
 export class ExportError extends Error {}
+
+/**
+ * What pandoc runs with: this process's environment, and on macOS a PATH with
+ * the folders its installers use, which an app started from the Dock lacks,
+ * so pandoc finds xelatex or typst, and xelatex the programs it runs. Only
+ * there: on Windows, PATH's spelling varies, and nothing is missing from it.
+ */
+function programEnv(): NodeJS.ProcessEnv {
+	return process.platform === 'darwin' ? { ...process.env, PATH: searchPath(process.env, path, process.platform) } : process.env;
+}
 
 /** Where pandoc's path is set, when the plugin doesn't say. */
 const SETTINGS = "the plugin's settings";
@@ -121,7 +131,7 @@ export interface Pandoc {
  */
 export function installedVersion(executable: string, cwd: string, settings = SETTINGS): Promise<string> {
 	return new Promise((resolve, reject) => {
-		execFile(executable, ['--version'], { cwd }, (error: (Error & { code?: unknown }) | null, stdout: string) => {
+		execFile(executable, ['--version'], { cwd, env: programEnv() }, (error: (Error & { code?: unknown }) | null, stdout: string) => {
 			if (error !== null && typeof error.code === 'string') reject(unstarted(executable, settings, error.code));
 			else resolve(error === null ? stdout : '');
 		});
@@ -160,7 +170,7 @@ export function installedPandoc(executable: string, cwd: string, settings = SETT
 	return {
 		dumpArgs: (args) =>
 			new Promise((resolve, reject) => {
-				execFile(executable, ['--dump-args', ...args], { cwd }, (error: (Error & { code?: unknown }) | null, stdout: string, stderr: string) => {
+				execFile(executable, ['--dump-args', ...args], { cwd, env: programEnv() }, (error: (Error & { code?: unknown }) | null, stdout: string, stderr: string) => {
 					if (error === null) resolve(stdout);
 					else if (typeof error.code === 'string') reject(unstarted(executable, settings, error.code));
 					else reject(new ExportError(`Pandoc can't use your Pandoc arguments. It said: ${stderr.trim() || error.message}`));
@@ -168,7 +178,7 @@ export function installedPandoc(executable: string, cwd: string, settings = SETT
 			}),
 		run: (args, input) =>
 			new Promise((resolve, reject) => {
-				const child = spawn(executable, args, { cwd });
+				const child = spawn(executable, args, { cwd, env: programEnv() });
 				let stderr = '';
 				child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
 				// A pandoc that exits before reading all of stdin closes the pipe on us,

@@ -1,6 +1,6 @@
 import { posix, win32 } from 'path';
 import { describe, expect, it } from 'vitest';
-import { findOnPath, OLDEST_PANDOC, pandocAge, pandocExecutable, pandocVersion, tooOldPandoc } from '../src/core/installed';
+import { searchPath, findOnPath, OLDEST_PANDOC, pandocAge, pandocExecutable, pandocVersion, tooOldPandoc } from '../src/core/installed';
 
 describe('pandocVersion', () => {
 	it('reads the version pandoc prints first, and nothing from other output', () => {
@@ -86,3 +86,11 @@ describe('findOnPath', () => {
 	});
 });
 
+
+describe('searchPath', () => {
+	it('is the PATH, with the folders macOS installers use after it on a Mac only', () => {
+		expect(searchPath({ PATH: '/usr/bin:/bin' }, posix, 'darwin')).toBe('/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin:/Library/TeX/texbin');
+		expect(searchPath({ PATH: '/usr/local/bin:/bin' }, posix, 'darwin')).toBe('/usr/local/bin:/bin:/opt/homebrew/bin:/Library/TeX/texbin');
+		expect(searchPath({ PATH: '/usr/bin:/bin' }, posix, 'linux')).toBe('/usr/bin:/bin');
+	});
+});

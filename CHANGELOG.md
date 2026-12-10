@@ -6,6 +6,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- On macOS, pandoc runs with the folders its installers use added to its PATH
+  (`searchPath`, `programFolders`), so it finds xelatex or typst there too,
+  and xelatex the programs it runs. Finding them wasn't enough: pandoc looked
+  them up on Obsidian's own PATH. `keyPropertyStatus` says a changed key isn't
+  caught without the property.
 - A `Pandoc` from `pandocFor` says which program runs (`executable`) and
   its version (`version`, from `pandocVersion`), for a settings tab to show.
   `runCheck` needs only its `run`.

@@ -78,6 +78,23 @@ export function pandocExecutable(setting: string): string {
 const MAC_FOLDERS = ['/usr/local/bin', '/opt/homebrew/bin', '/Library/TeX/texbin'];
 
 /**
+ * The folders to look for a program in: the PATH's, and on macOS (`platform`
+ * is `darwin`) the folders its installers use, after them. A program pandoc
+ * runs, like xelatex, and the programs that one runs, are found in the same
+ * folders when pandoc gets these as its PATH (`searchPath`).
+ */
+export function programFolders(env: Record<string, string | undefined>, path: PlatformPath, platform = ''): string[] {
+	const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter((dir) => dir !== '');
+	if (platform === 'darwin') dirs.push(...MAC_FOLDERS.filter((dir) => !dirs.includes(dir)));
+	return dirs;
+}
+
+/** The PATH to run pandoc with: `programFolders`, joined. */
+export function searchPath(env: Record<string, string | undefined>, path: PlatformPath, platform = ''): string {
+	return programFolders(env, path, platform).join(path.delimiter);
+}
+
+/**
  * Where a program called `name` is, as a shell finds it on the PATH, or null.
  * Windows also tries the PATHEXT extensions, and macOS (`platform` is
  * `darwin`) the folders its installers use after the PATH. `exists` says
@@ -85,8 +102,7 @@ const MAC_FOLDERS = ['/usr/local/bin', '/opt/homebrew/bin', '/Library/TeX/texbin
  */
 export function findOnPath(name: string, env: Record<string, string | undefined>, path: PlatformPath, exists: (file: string) => boolean, platform = ''): string | null {
 	const windows = path.sep === '\\';
-	const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter((dir) => dir !== '');
-	if (platform === 'darwin') dirs.push(...MAC_FOLDERS.filter((dir) => !dirs.includes(dir)));
+	const dirs = programFolders(env, path, platform);
 	const extensions = windows ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').map((ext) => ext.toLowerCase())] : [''];
 	for (const dir of dirs) {
 		for (const ext of extensions) {
