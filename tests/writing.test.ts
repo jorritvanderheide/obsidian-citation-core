@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { citationLink, citeQuery, isLocator, LOCATOR_TERMS, linkAt, linkName, toggleAuthor, typedLocator, withPage } from '../src/core/writing';
+import { citationLink, citeQuery, isLocator, LOCATOR_TERMS, linkAt, linkName, readCitation, toggleAuthor, typedLocator, withPage } from '../src/core/writing';
 
 describe('LOCATOR_TERMS', () => {
 	it('is the filter’s list, word for word', () => {
@@ -159,6 +159,37 @@ describe('toggleAuthor', () => {
 
 	it('does not take a word that only starts with the name for it', () => {
 		expect(toggled('[[a|about]]')).toBe('[[a|-a]]');
+	});
+});
+
+describe('readCitation', () => {
+	const read = (text: string, key: string) => {
+		const link = linkAt(text, 2)!;
+		return readCitation(link.target, link.label, key);
+	};
+
+	it('reads a link without a label as the key alone', () => {
+		expect(read('[[a]]', 'a')).toEqual({ prefix: '', suffix: '', suppressed: false });
+	});
+
+	it('reads the words around a key the label repeats', () => {
+		expect(read('[[a|see -a, p. 4, emphasis added]]', 'a')).toEqual({ prefix: 'see', suffix: ', p. 4, emphasis added', suppressed: true });
+		expect(read('[[a|-@a]]', 'a')).toEqual({ prefix: '', suffix: '', suppressed: true });
+	});
+
+	it('reads only a page from a label of your own', () => {
+		expect(read('[[a|Marsh, p. 4]]', 'a')).toEqual({ prefix: '', suffix: ', p. 4', suppressed: false });
+		expect(read('[[a|Smith, Jones]]', 'a')).toEqual({ prefix: '', suffix: '', suppressed: false });
+	});
+
+	it('reads a page after # when the label gives none', () => {
+		expect(read('[[a#p. 12]]', 'a')).toEqual({ prefix: '', suffix: ', p. 12', suppressed: false });
+		expect(read('[[a#p. 12|a, p. 4]]', 'a')).toEqual({ prefix: '', suffix: ', p. 4', suppressed: false });
+		expect(read('[[a#Claim]]', 'a')).toEqual({ prefix: '', suffix: '', suppressed: false });
+	});
+
+	it("reads a label around the note's name when the note has another key", () => {
+		expect(read('[[Literature/Marsh (2024)|-Marsh (2024), p. 4]]', 'marsh2024')).toEqual({ prefix: '', suffix: ', p. 4', suppressed: true });
 	});
 });
 

@@ -9,6 +9,7 @@
 // `[[a|a, p. 4]]` is `[@a, p. 4]`, and `[[a|-a, p. 4]]` is `[-@a, p. 4]`. Not
 // after `#`: Obsidian takes `[[a#p. 4]]` for a heading.
 
+import { linkpathOf } from './citations';
 import { segments } from './code';
 
 /**
@@ -168,6 +169,91 @@ export function toggleAuthor(link: LinkSpan): string {
 		label = label[start - 1] === '-' ? label.slice(0, start - 1) + label.slice(start) : `${label.slice(0, start)}-${label.slice(start)}`;
 	}
 	return label === name ? `[[${target}]]` : `[[${target}|${label}]]`;
+}
+
+/** What a citation says around its key: the words before it, what comes after it, and whether the author is left out. */
+export interface CitationReading {
+	/** The words before the key, as in `[see @a]`, or empty. */
+	prefix: string;
+	/** What comes after the key, a page and anything else, as in `[@a, p. 4]`: `, p. 4`. Empty when there's none. */
+	suffix: string;
+	/** Whether a `-` against the key leaves the author out, as in `[-@a]`. */
+	suppressed: boolean;
+}
+
+/** Lua's `%s`: what the filter reads as a space. */
+const SPACE = '[ \\t\\n\\v\\f\\r]';
+
+/**
+ * Where a label repeats the name as a word, read as the filter's `spelled`
+ * reads it: what comes before and after it, and whether a `-` is against it.
+ * An `@` against the name is pandoc's habit, and says nothing more. Null when
+ * the label doesn't repeat it.
+ */
+function spelled(label: string, name: string): CitationReading | null {
+	if (name === '') return null;
+	for (let at = label.indexOf(name); at !== -1; at = label.indexOf(name, at + 1)) {
+		const end = at + name.length;
+		let start = at;
+		if (label[start - 1] === '@') start--;
+		const suppressed = label[start - 1] === '-';
+		if (suppressed) start--;
+		const before = start === 0 || new RegExp(SPACE).test(label[start - 1] ?? '');
+		const after = end === label.length || new RegExp(`${SPACE}|[,;]`).test(label[end] ?? '');
+		if (before && after) {
+			const prefix = label.slice(0, start).replace(new RegExp(`^${SPACE}+|${SPACE}+$`, 'g'), '');
+			return { prefix, suffix: label.slice(end).replace(new RegExp(`${SPACE}+$`), ''), suppressed };
+		}
+	}
+	return null;
+}
+
+/** The text trimmed as Lua's `%s` trims, when it reads as a locator, or null. */
+function locator(text: string): string | null {
+	return isLocator(text) ? text.replace(new RegExp(`^${SPACE}+|${SPACE}+$`, 'g'), '') : null;
+}
+
+/**
+ * How the filter reads a link that cites `key`: the words around the key,
+ * and whether the author is left out, as the filter's `link` reads them.
+ *
+ * A label that repeats the key, or the note's name, is read around it:
+ * `[[a|see -a, p. 4]]` is `[see -@a, p. 4]`. Any other label is only what
+ * Obsidian shows, apart from a page after its first comma: `[[a|Marsh, p. 4]]`
+ * cites page 4. A page after `#` counts when the label gives none. Which links
+ * cite is the filter's to say: this reads only a link already known to.
+ *
+ * Like the filter, it reads the label with each run of spaces as one, the way
+ * pandoc hands it over. It reads the link as written, before an export takes
+ * out comments. Whether a target's whole path is its name is guessed from the
+ * key, where the filter knows every key in the bibliography, so the two can
+ * differ for a key with a slash that a note's citation key property overrides.
+ */
+export function readCitation(target: string, written: string | null, key: string): CitationReading {
+	// Trimmed as the filter's `linkpath_of` trims, no-break spaces too.
+	const path = linkpathOf(target.replace(/\\$/, '')).trim();
+	const whole = path.replace(/\.md$/, '').replace(/^@/, '');
+	const name = whole === key ? whole : (path.split('/').pop() || path).replace(/\.md$/, '').replace(/^@/, '');
+	const label = written === null ? null : written.replace(new RegExp(`${SPACE}+`, 'g'), ' ');
+	const labelled = label !== null && label !== target.replace(/\\$/, '');
+
+	let read: CitationReading | null = null;
+	if (labelled) {
+		read = spelled(label, key);
+		if (read === null && name !== key) read = spelled(label, name);
+		if (read === null && name === key && key.includes('/')) read = spelled(label, key.slice(key.lastIndexOf('/') + 1));
+	}
+	const reading = read ?? { prefix: '', suffix: '', suppressed: false };
+
+	if (read === null && labelled) {
+		const comma = label.indexOf(',');
+		const page = comma === -1 ? null : locator(label.slice(comma + 1));
+		if (page !== null) reading.suffix = `, ${page}`;
+	}
+	const heading = /#([^#^][^#]*)$/.exec(target.replace(/\\$/, ''))?.[1];
+	const page = heading === undefined ? null : locator(heading);
+	if (reading.suffix === '' && page !== null) reading.suffix = `, ${page}`;
+	return reading;
 }
 
 /** A search for a work to cite, typed after `@`. */

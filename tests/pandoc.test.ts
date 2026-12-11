@@ -7,7 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { TESTED_PANDOC } from '../src/core/installed';
 import { bibEntries } from '../src/core/bibliography';
 import { lostCitations, nearKey, readLostReport, reportIn } from '../src/core/citations';
-import { citationLink } from '../src/core/writing';
+import { citationLink, linkAt, readCitation } from '../src/core/writing';
 import { checkArgs, citingArgs, readingArgs, withCitationKeys, type Reading } from '../src/core/document';
 import { wikilinked } from '../src/core/links';
 import { footnotes } from '../src/core/structure';
@@ -286,6 +286,54 @@ describe.skipIf(!installed())('a link to a paper note under another name', () =>
 	});
 });
 
+
+// readCitation repeats the filter's reading of a link's label, held to the filter by one table.
+describe.skipIf(!installed())('readCitation', () => {
+	const keys = { 'Marsh (2024) The Quiet Archive': 'a', oldkey: 'b', 'Literature/oldkey': 'b', 'Lit/': 'a' };
+	it.each([
+		'[[a]]',
+		'[[@a]]',
+		'[[Literature/a.md]]',
+		'[[a#p. 12]]',
+		'[[a#Claim]]',
+		'[[a#p. 12|label]]',
+		'[[a#p. 12|a, p. 4]]',
+		'[[a|a, p. 4]]',
+		'[[a|-a]]',
+		'[[a|-a, p. 4]]',
+		'[[a|see -a, p. 4]]',
+		'[[a|see a, p. 4, emphasis added]]',
+		'[[a|see @a, p. 4]]',
+		'[[a|-@a, p. 4]]',
+		'[[a|re-a]]',
+		'[[a|me@a]]',
+		'[[a|Marsh, p. 4]]',
+		'[[a|Marsh, pp. 4, 6]]',
+		'[[a|Smith, Jones]]',
+		'[[a|about a, ch. 2]]',
+		'[[jones/2019|-2019, p. 12]]',
+		'[[jones/2019|jones/2019, p. 12]]',
+		'[[smith:2017|smith:2017, p. 7]]',
+		'[[oldkey#p. 12|label]]',
+		'[[oldkey|-oldkey, p. 4]]',
+		'[[Marsh (2024) The Quiet Archive|see Marsh (2024) The Quiet Archive, p. 4]]',
+		'[[\u00A0Marsh (2024) The Quiet Archive\u00A0|see Marsh (2024) The Quiet Archive, p. 4]]',
+		'[[Marsh (2024) The Quiet Archive\u00A0|-Marsh (2024) The Quiet Archive]]',
+		'[[Literature/oldkey|-oldkey, p. 4]]',
+		'[[Lit/|see Lit/]]',
+		'[[a|see   also  a,  p.  4]]',
+		'[[a.md|-a]]',
+		'[[@a|-a]]',
+		'[[a#^block|a, p. 4]]',
+		'[[a|]]',
+	])('reads %s as the filter does', (written) => {
+		const cited = filtered(written, bib, keys);
+		expect(cited).not.toBeNull();
+		const link = linkAt(written, 2)!;
+		const read = readCitation(link.target, link.label, cited!.key);
+		expect({ prefix: read.prefix, suffix: read.suffix, mode: read.suppressed ? 'SuppressAuthor' : 'NormalCitation' }).toEqual({ prefix: cited!.prefix, suffix: cited!.suffix, mode: cited!.mode });
+	});
+});
 // The check: a run with the reading arguments and yours, without citeproc, and the filter's report.
 describe.skipIf(!installed())('the check before a run', () => {
 	it('reports the links turned into words and the keys read, which lostCitations sorts', () => {

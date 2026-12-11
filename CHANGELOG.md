@@ -4,6 +4,13 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
+## Unreleased
+
+- `readCitation` reads a link that cites the way the filter does: the words
+  before the key, what comes after it, and whether a `-` leaves the author
+  out. For a plugin that shows a citation in the note without exporting it.
+  `tests/pandoc.test.ts` holds it to the filter.
+
 ## 0.10.0
 
 - `expandHome` is no longer exported: no plugin imports it, as the new
