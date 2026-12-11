@@ -18,7 +18,7 @@ export { checkArgs, citingArgs, readingArgs, type Reading } from './core/documen
 export { keyPropertyStatus, lostCitations, nearKey, propertyKey, type LinkKind, type Lost, type LostReport } from './core/citations';
 
 // Writing a citation, and the works to pick one from.
-export { citationLink, citeQuery, linkAt, linkName, readCitation, toggleAuthor, withPage, type CitationReading, type CiteQuery, type LinkSpan } from './core/writing';
+export { citationLink, citeQuery, linkAt, linkName, toggleAuthor, withPage, type CiteQuery, type LinkSpan } from './core/writing';
 export { bibEntries, byline, type Entry } from './core/bibliography';
 
 // Running pandoc, and the files it needs.

@@ -4,6 +4,12 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
+## Unreleased
+
+- `readCitation` and `CitationReading` are no longer exported. Due Credit
+  shows a citation as it reads with pandoc's own run of the filter and
+  citeproc, so nothing repeats how the filter reads a label.
+
 ## 0.11.0
 
 - `readCitation` reads a link that cites the way the filter does: the words

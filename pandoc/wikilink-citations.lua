@@ -280,11 +280,6 @@ end
 
 --- One link: a citation, a link, or the words it was made of.
 ---
---- `readCitation` in `src/core/writing.ts` repeats how this reads a link's
---- label, with `key_of`, `spelled`, `labelled` and `locator_of`, for Due Credit
---- to show a citation in the note. Change one and the other follows, and
---- `tests/pandoc.test.ts` holds the two to one table.
----
 --- `NormalCitation` rather than `AuthorInText`, because `[[key]]` stands in a
 --- sentence where `[@key]` would, and nothing in the link says whether the
 --- author was named in the prose. Anyone wanting "as Okafor (2019) argues" can
