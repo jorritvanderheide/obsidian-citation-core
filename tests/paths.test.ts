@@ -1,6 +1,6 @@
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { isBibFile, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, insideVault, withExtension, within } from '../src/core/paths';
+import { isBibFile, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, insideVault, withExtension, within, styleChoices } from '../src/core/paths';
 
 describe('expandHome', () => {
 	it('reads ~\\ as the home folder, as Windows writes it', () => {
@@ -115,5 +115,26 @@ describe('isBibFile', () => {
 	it('is a .bib or .bibtex, whatever its case, as the filter reads them', () => {
 		expect(['lib.bib', 'LIB.BIB', 'x.bibtex'].map(isBibFile)).toEqual([true, true, true]);
 		expect(['lib.json', 'lib.yaml', 'bib'].map(isBibFile)).toEqual([false, false, false]);
+	});
+});
+
+describe('styleChoices', () => {
+	const installed = [
+		{ name: 'ieee', title: 'IEEE' },
+		{ name: 'apa', title: 'American Psychological Association 7th edition' },
+	];
+
+	it('offers pandoc’s own style first, then Zotero’s by title', () => {
+		expect(Object.entries(styleChoices(installed, ''))).toEqual([
+			['', 'Chicago author-date (pandoc’s own)'],
+			['apa', 'American Psychological Association 7th edition'],
+			['ieee', 'IEEE'],
+		]);
+	});
+
+	it('keeps a style set before that Zotero doesn’t have, like a path, as a choice', () => {
+		expect(styleChoices(installed, 'Styles/journal.csl')['Styles/journal.csl']).toBe('Styles/journal.csl');
+		expect(Object.keys(styleChoices([], 'apa'))).toEqual(['', 'apa']);
+		expect(Object.keys(styleChoices(installed, 'apa'))).toEqual(['', 'apa', 'ieee']);
 	});
 });

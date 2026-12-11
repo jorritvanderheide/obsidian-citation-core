@@ -23,6 +23,6 @@ export { bibEntries, byline, type Entry } from './core/bibliography';
 // Running pandoc, and the files it needs.
 export { ExportError, isFile, pandocFor, runCheck, withFiles, type CoreFiles, type Pandoc } from './pandoc';
 export { findOnPath } from './core/installed';
-export { expandHome, insideVault, isBibFile, missingBibliography, missingStyle, settingPath, stylePath, withExtension } from './core/paths';
+export { expandHome, insideVault, isBibFile, missingBibliography, missingStyle, settingPath, styleChoices, stylePath, withExtension } from './core/paths';
 export { installedStyles, type Style } from './styles';
 export { obsidianVault, type VaultApp } from './vault';

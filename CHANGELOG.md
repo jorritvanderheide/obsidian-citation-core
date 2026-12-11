@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `styleChoices`, the choices a plugin's Citation style list shows: pandoc's
+  own style, then Zotero's installed styles by title, and a style set before
+  that isn't among them. It was Due Credit's; In the Open and Take the Floor
+  show the same list.
 - **The core knows no plugin.** What only one plugin uses left it, and
   `prepare` and `withFiles` take what differs:
   - `prepare`'s options are `keyProperty`, `metadata(frontmatter, title)`,
