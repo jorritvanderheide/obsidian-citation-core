@@ -46,8 +46,8 @@ describe("what to say about a file that isn't there", () => {
 		expect(missingBibliography('/v/library.bib', 'publish')).toContain('clear it to publish without citations');
 	});
 
-	it('says a style can be a path, for a Zotero that keeps its styles somewhere else', () => {
-		expect(missingStyle('/home/a/Zotero/styles/apa.csl')).toBe("There's no citation style at /home/a/Zotero/styles/apa.csl. Use the name of a style Zotero has installed, such as apa, or, if Zotero keeps its data somewhere else, the path to the .csl file.");
+	it('says where to pick another style', () => {
+		expect(missingStyle('/home/a/Zotero/styles/apa.csl', 'Settings → In the Open')).toBe("There's no citation style at /home/a/Zotero/styles/apa.csl. Pick one Zotero has installed under Settings → In the Open → Citation style.");
 	});
 });
 

@@ -6,6 +6,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- The shared messages fit every plugin: the check's report says "the check
+  for lost citations", where it said "the check before the export", and so
+  does `keyPropertyStatus`. `missingStyle(path, settings)` says to pick
+  another style from the list under the plugin's settings, where it said to
+  type a name or a path.
 - `segments`, what in a note is code, and `splitComments`, its comments
   apart from its text, are exported: Take the Floor's `slidesOf` reads a note
   by them.

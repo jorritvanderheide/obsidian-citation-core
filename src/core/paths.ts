@@ -53,9 +53,13 @@ export function missingBibliography(path: string, doing: 'export' | 'publish' | 
 	return `There's no bibliography at ${path}. Point the Bibliography setting at your Better BibTeX export, or clear it to ${doing} without citations.`;
 }
 
-/** What to say when the citation style a setting names isn't there. */
-export function missingStyle(path: string): string {
-	return `There's no citation style at ${path}. Use the name of a style Zotero has installed, such as apa, or, if Zotero keeps its data somewhere else, the path to the .csl file.`;
+/**
+ * What to say when the citation style the setting names isn't there, as when
+ * it was removed in Zotero. `settings` says where the setting is, like
+ * "Settings → In the Open".
+ */
+export function missingStyle(path: string, settings: string): string {
+	return `There's no citation style at ${path}. Pick one Zotero has installed under ${settings} → Citation style.`;
 }
 
 /** Whether `path` is inside `folder`, on disk. `..draft.md` is a name, not a way out. */

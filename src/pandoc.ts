@@ -237,7 +237,7 @@ export async function runCheck(pandoc: Pick<Pandoc, 'run'>, args: string[], mark
 		// No output at all: said below, as no report.
 	}
 	if (report === null) {
-		throw new ExportError("The check before the export ran, but pandoc wrote no report, so it can't say which citations would be lost. This is a bug. Please open an issue.");
+		throw new ExportError("The check for lost citations ran, but pandoc wrote no report, so it can't say which citations would be lost. This is a bug. Please open an issue.");
 	}
 	return readLostReport(report);
 }

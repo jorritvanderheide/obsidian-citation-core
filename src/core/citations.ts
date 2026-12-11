@@ -37,7 +37,7 @@ export interface LostReport {
 }
 
 /** What a report that isn't the filter's says: the check can't pass on it. */
-const MALFORMED_REPORT = "The check before the export got a report from pandoc that isn't in the shape it should be, so it can't say which citations would be lost. This is a bug. Please open an issue.";
+const MALFORMED_REPORT = "The check for lost citations got a report from pandoc that isn't in the shape it should be, so it can't say which citations would be lost. This is a bug. Please open an issue.";
 
 /**
  * The filter's report, from its JSON. An empty list comes as `{}` from
@@ -170,5 +170,5 @@ function edits(a: string, b: string, max: number): number {
  */
 export function keyPropertyStatus(frontmatters: readonly unknown[], property: string): string | null {
 	if (frontmatters.some((frontmatter) => propertyKey(frontmatter, property) !== null)) return null;
-	return `No note in your vault has a ${property} property, so a link to a paper note only becomes a citation when the note is named for its key, and a key Better BibTeX changes isn't caught before an export.`;
+	return `No note in your vault has a ${property} property, so a link to a paper note only becomes a citation when the note is named for its key, and a key Better BibTeX changes isn't caught by the check for lost citations.`;
 }

@@ -64,7 +64,7 @@ describe('settings that must agree with the vault', () => {
 	it('says when no note has the key property, which only notes named for their key can do without', () => {
 		expect(keyPropertyStatus([{ citekey: 'marsh2024' }, undefined], 'citekey')).toBeNull();
 		expect(keyPropertyStatus([{ title: 'Care' }, undefined, { citekey: '  ' }], 'citekey')).toBe(
-			"No note in your vault has a citekey property, so a link to a paper note only becomes a citation when the note is named for its key, and a key Better BibTeX changes isn't caught before an export.",
+			"No note in your vault has a citekey property, so a link to a paper note only becomes a citation when the note is named for its key, and a key Better BibTeX changes isn't caught by the check for lost citations.",
 		);
 	});
 });
