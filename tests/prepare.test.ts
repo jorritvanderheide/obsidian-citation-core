@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { prepare, type Linked, type Vault } from '../src/core/prepare';
+import { goesIn, prepare, type Linked, type Vault } from '../src/core/prepare';
 
 // A vault, as the note being exported sees it.
 const notes: Record<string, Linked> = {
@@ -140,5 +140,16 @@ describe('a note whose title stays in it, as slides want', () => {
 		const { markdown, citationKeys } = prepare('[[Marsh (2024) The Quiet Archive]] ![[figure.png]]', vault, { ...options, title: false });
 		expect(citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 		expect(markdown).toContain('![](<C:/v/Attachments/figure.png>)');
+	});
+});
+
+describe('goesIn', () => {
+	it('says an embed of a note the vault can read goes in, and nothing else', () => {
+		const reading: Vault = { ...vault, read: (path) => (path === 'Notes/My idea.md' ? 'An idea.\n' : null) };
+		expect(goesIn(reading, 'My idea')).toBe(true);
+		expect(goesIn(reading, 'My idea#^idea')).toBe(true);
+		expect(goesIn(reading, 'figure.png')).toBe(false);
+		expect(goesIn(reading, 'okafor2019')).toBe(false);
+		expect(goesIn(vault, 'My idea')).toBe(false);
 	});
 });

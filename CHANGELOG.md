@@ -20,10 +20,14 @@ Each version is a tag, and a plugin pins only a tagged commit.
     gone from it.
   - Gone to the plugins: `documentMetadata` and `DOCUMENT_KEYS` and
     `MARKDOWN_TEMPLATE` (Due Credit), `postArgs`, `postMetadata`,
-    `postProperties`, `POST_KEYS`, `readReferences`, `unshown`,
-    `linkPosts` and `post-references.lua` (In the Open), and `slidesOf`,
-    `slideArgs` and `slides.lua` (Take the Floor). Each takes its code and
-    tests from the `0.7.0` tag.
+    `postProperties`, `POST_KEYS`, `readReferences` and
+    `post-references.lua` (In the Open), and `slidesOf`, `slideArgs` and
+    `slides.lua` (Take the Floor). Each takes its code and tests from the
+    `0.7.0` tag.
+  - `unshown` and `linkPosts` stay, since they read a note by the core's
+    rules and say what its steps do. A plugin calls them itself now: they're
+    exported, with `wikilinks`, `linkpathOf`, `stripComments` and `goesIn`,
+    which says whether `prepare` puts an embed in, for `unshown`.
 ## 0.7.0
 
 - `core/markdown.ts` is split by concern: `code.ts` (`segments`, what is

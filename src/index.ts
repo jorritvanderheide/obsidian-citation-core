@@ -5,8 +5,11 @@
 // declarations of both, as in `modules.d.ts` here.
 
 // Reading a note, and what's in the vault.
-export { prepare, type Linked, type Options, type Prepared, type Vault } from './core/prepare';
-export { splitFrontmatter } from './core/strip';
+export { goesIn, prepare, type Linked, type Options, type Prepared, type Vault } from './core/prepare';
+export { splitFrontmatter, stripComments } from './core/strip';
+export { linkPosts, wikilinks } from './core/links';
+export { unshown, type Unshown, type UnshownKind } from './core/unshown';
+export { linkpathOf } from './core/citations';
 export { lineBreaks, noteStyle } from './core/document';
 
 // What cites, and the check before a run; how every run reads a note and formats its citations.

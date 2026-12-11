@@ -169,5 +169,9 @@ Open's posts and Take the Floor's slides. A plugin passes in what differs:
 - **Its own files** (`withFiles`' `own`): a template, or a filter of its own,
   written next to the shared ones for each run.
 
+Two pieces only In the Open calls stay here, because they read a note by these
+same rules: `unshown`, what a post shows otherwise than Obsidian does, and
+`linkPosts`, which makes a link to a note with a post a link to that post.
+
 Up to 0.7.0, the core held In the Open's posts and Take the Floor's slides too.
 Each plugin takes that code from the `0.7.0` tag when it moves to a newer core.

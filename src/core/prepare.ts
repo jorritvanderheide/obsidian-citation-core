@@ -79,6 +79,22 @@ function drawing(linked: Linked): boolean {
 	return linked.path.toLowerCase().endsWith('.excalidraw.md') || (frontmatter !== null && typeof frontmatter === 'object' && 'excalidraw-plugin' in frontmatter);
 }
 
+/** The note an embed's linkpath puts in, with its text, or null when it puts in none. */
+function embeddedNote(vault: Vault, linkpath: string): { path: string; text: string } | null {
+	const linked = linkpath === '' ? null : vault.resolve(linkpath);
+	if (linked === null || !linked.path.endsWith('.md') || drawing(linked)) return null;
+	const text = vault.read?.(linked.path) ?? null;
+	return text === null ? null : { path: linked.path, text };
+}
+
+/**
+ * Whether `prepare` puts in what an embed's target names, as the text Obsidian
+ * shows, for `unshown`'s `goesIn`: a note the vault can read, and not a drawing.
+ */
+export function goesIn(vault: Vault, target: string): boolean {
+	return vault.read !== undefined && embeddedNote(vault, linkpathOf(target).trim()) !== null;
+}
+
 /**
  * The note, made into pandoc's input.
  *
@@ -102,12 +118,7 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 
 	const { yaml, body } = splitFrontmatter(text);
 	const visible = stripComments(body);
-	const embedded = (linkpath: string) => {
-		const linked = resolve(linkpath);
-		if (linked === null || !linked.path.endsWith('.md') || drawing(linked)) return null;
-		const text = vault.read?.(linked.path) ?? null;
-		return text === null ? null : { path: linked.path, text };
-	};
+	const embedded = (linkpath: string) => embeddedNote(vault, linkpath);
 	// A link in an embedded note leads where it leads from that note.
 	const relink = (linkpath: string, from: string) => {
 		if (linkpath === '') return null;
