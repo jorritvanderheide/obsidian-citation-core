@@ -4,7 +4,7 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
-## Unreleased
+## 0.9.0
 
 - `missingStyle` says to choose another style, or pick the file again with
   Another .csl file…, since the missing style may be a file you picked.
