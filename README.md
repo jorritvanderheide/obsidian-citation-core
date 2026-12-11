@@ -23,6 +23,7 @@ it into its own `main.js` and connects it to Obsidian.
 | `fonts/` | Open Sans, for PDF. |
 | `scripts/release.sh` | Makes a version, as [A new version](#a-new-version) says. The same file is in every plugin. |
 | `scripts/pandoc-floor.sh` | The filter tests against older pandocs, to find the oldest that works. |
+| `scripts/uses.mjs` | Which plugin imports each export, run as `node scripts/uses.mjs` with the plugins next to this folder. An export only one plugin imports, or none, is marked, as a candidate to move or go. |
 | `tests/` | A test for each file in `src/core/`; `pandoc.test.ts`, which runs a real pandoc; `styles.test.ts`, on a styles folder it makes; `vault.test.ts`, on a folder it makes; `commonmark.test.ts`, which holds what is code to CommonMark's reference parser on generated notes; `platforms.test.ts`, finding pandoc and exporting from a folder whose name isn't ASCII, which CI also runs on Windows and macOS; and `conformance.test.ts`, which runs only on a vault you point it at. |
 | `vitest.config.ts` | The `.lua` and `.ttf` imports for the tests, as a plugin's esbuild has them. |
 | `flake.nix` | The pinned pandoc, as pandoc's static build, and the checks. |
