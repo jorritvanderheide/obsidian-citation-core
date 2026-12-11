@@ -73,7 +73,7 @@ The plugin bundles the source, so its esbuild needs `'.lua': 'text'` and
 ## Development
 
 ```sh
-nix develop     # Node.js and the pandoc the tests expect (Linux)
+nix develop     # Node.js and the pandoc the tests expect (on a Mac, nixpkgs' pandoc)
 npm install
 npm run typecheck
 npm run lint    # any warning fails it
