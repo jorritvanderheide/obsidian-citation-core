@@ -32,6 +32,9 @@ const vault: Vault = {
 };
 const note = 'As [[Marsh (2024)]] and [[a]] show, and [[gone2020]] does not.\n';
 
+/** A plugin's metadata at its simplest: the title, or the note's name. */
+const asTitle = (_frontmatter: unknown, title: string | null) => ({ title: title ?? 'note' });
+
 /** `use`, with the temporary folder, where pandoc's files go, under Jörg's. */
 async function underJorg<T>(use: () => Promise<T>): Promise<T> {
 	const before = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP };
@@ -64,11 +67,11 @@ describe.skipIf(!installed())('on this computer', () => {
 
 	it('checks and cites a note from a folder whose name isn’t ASCII, with the keys the plugin read', async () => {
 		const pandoc = await pandocFor('', jorg);
-		const prepared = prepare(note, vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const prepared = prepare(note, vault, { keyProperty: 'citekey', metadata: asTitle });
 		const bibliographyKeys = bibEntries(readFileSync(bib, 'utf8')).map((entry) => entry.key);
 		const reading = { bibliography: bib, resourcePath: jorg, hardLineBreaks: false };
 		const { lost, text } = await underJorg(() =>
-			withFiles({ ...prepared, bibliographyKeys }, async (files) => {
+			withFiles({ ...prepared, bibliographyKeys }, {}, async (files) => {
 				expect(files.checked).toContain('Jörg');
 				const report = await runCheck(pandoc, checkArgs({ ...files, ...reading, extra: [], output: files.checked }), prepared.markdown, files.checked);
 				const output = join(jorg, 'note.txt');
@@ -82,10 +85,10 @@ describe.skipIf(!installed())('on this computer', () => {
 
 	it.skipIf(!installed('typst'))('makes a PDF through typst with the font from a folder whose name isn’t ASCII', async () => {
 		const pandoc = await pandocFor('', jorg);
-		const prepared = prepare(note, vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const prepared = prepare(note, vault, { keyProperty: 'citekey', metadata: asTitle });
 		const output = join(jorg, 'note.pdf');
 		await underJorg(() =>
-			withFiles(prepared, async (files) => {
+			withFiles(prepared, {}, async (files) => {
 				const look = ['--pdf-engine=typst', '--variable=mainfont=Open Sans', `--pdf-engine-opt=--font-path=${files.fonts}`];
 				await pandoc.run([...readingArgs({ ...files, bibliography: bib, resourcePath: jorg, hardLineBreaks: false }), ...look, ...citingArgs({ ...files, csl: null }), `--output=${output}`], prepared.markdown);
 			}),

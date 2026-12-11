@@ -1,30 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { documentMetadata, lineBreaks, noteStyle, postArgs, postMetadata, postProperties, readReferences, styleTitle, explainPandocError, pandocFailure, citingArgs, readingArgs } from '../src/core/document';
+import { lineBreaks, noteStyle, styleTitle, explainPandocError, pandocFailure, citingArgs, readingArgs } from '../src/core/document';
 
-describe('documentMetadata', () => {
-	it('takes the title from the heading first, then the property, then the name', () => {
-		expect(documentMetadata({ title: 'Property' }, 'Heading', 'name', false).title).toBe('Heading');
-		expect(documentMetadata({ title: 'Property' }, null, 'name', false).title).toBe('Property');
-		expect(documentMetadata({ title: ' ' }, null, 'name', false).title).toBe('name');
-		expect(documentMetadata(null, null, 'name', false).title).toBe('name');
-	});
-
-	it('passes on only the keys pandoc uses, so vault metadata stays out of the file', () => {
-		const metadata = documentMetadata({ tags: ['secret'], reading: 'queued', lang: 'nl', author: ['A', 'B'] }, 'T', 'n', false);
-		expect(metadata).toEqual({ title: 'T', 'reference-section-title': 'References', lang: 'nl', author: ['A', 'B'] });
-	});
-
-	it('lets a note head its references in its own language', () => {
-		expect(documentMetadata({ 'reference-section-title': 'Bronnen' }, null, 'n', false)['reference-section-title']).toBe('Bronnen');
-	});
-
-	it('heads the list Bibliography under a style that cites in footnotes', () => {
-		expect(documentMetadata(null, null, 'n', true)['reference-section-title']).toBe('Bibliography');
-		expect(documentMetadata({ 'reference-section-title': 'Bronnen' }, null, 'n', true)['reference-section-title']).toBe('Bronnen');
-	});
-});
-
-// What pandoc 3.11 and TeX Live printed, for each failure.
 const MISSING_PACKAGE = "Error producing PDF.\n! LaTeX Error: File `nosuchpkgxyz.sty' not found.\n\nType X to quit or <RETURN> to proceed,\nor enter new name. (Default extension: sty)\n\nEnter file name: \n! Emergency stop.\n<read *> \n         \nl.52 \\usepackage";
 const MISSING_FONT = 'Error producing PDF.\n! Package fontspec Error: \n(fontspec)                The font "No Such Font" cannot be found; this may\n(fontspec)                be but usually is not a fontspec bug.';
 const MISSING_ENGINE = "'xelatex' not found. Please select a different --pdf-engine or install 'xelatex'";
@@ -90,54 +66,6 @@ describe('lineBreaks', () => {
 		expect(lineBreaks({ strictLineBreaks: true })).toBe(false);
 	});
 });
-
-describe('a post', () => {
-	it('takes only the properties a post has, so the rest of the frontmatter stays in the vault', () => {
-		expect(postProperties({ summary: ' Why. ', categories: ['tech', ' ', 3, 'garden'], slug: 'quiet', tags: ['secret'] })).toEqual({ summary: 'Why.', categories: ['tech', 'garden'], slug: 'quiet' });
-		expect(postProperties({ categories: 'tech' })).toEqual({ summary: null, categories: ['tech'], slug: null });
-		expect(postProperties(null)).toEqual({ summary: null, categories: [], slug: null });
-	});
-
-	it('gives pandoc the title and language, and a heading for the references only as HTML', () => {
-		const frontmatter = { title: 'T', lang: 'nl', author: 'A', tags: ['secret'] };
-		expect(postMetadata(frontmatter, null, 'n', false, 'markdown')).toEqual({ title: 'T', lang: 'nl' });
-		expect(postMetadata(frontmatter, null, 'n', false, 'html')).toEqual({ title: 'T', lang: 'nl', 'reference-section-title': 'References' });
-		expect(postMetadata(null, 'Heading', 'n', true, 'html')['reference-section-title']).toBe('Bibliography');
-	});
-
-	it('reads the note exactly as an export does, so a note reads the same on a site', () => {
-		for (const hardLineBreaks of [false, true]) {
-			const shared = { obsidian: 'o.lua', filter: 'f.lua', afterCiteproc: 'a.lua', metadata: 'm.json', bibliography: 'l.bib', csl: null, resourcePath: '.', hardLineBreaks, output: 'out' };
-			const post = postArgs('html', { ...shared, postReferences: 'p.lua', references: 'r.json' });
-			const reading = readingArgs(shared);
-			expect(post.slice(0, reading.length)).toEqual(reading);
-		}
-	});
-
-	it('runs the references filter after citeproc and before the paths are cleared, as Markdown only', () => {
-		const run = { obsidian: 'o.lua', filter: 'f.lua', postReferences: 'p.lua', afterCiteproc: 'a.lua', metadata: 'm.json', bibliography: 'l.bib', csl: null, resourcePath: '.', hardLineBreaks: false, references: 'r.json', output: 'out' };
-		const markdown = postArgs('markdown', run);
-		expect(markdown.indexOf('--citeproc')).toBeLessThan(markdown.indexOf('--lua-filter=p.lua'));
-		expect(markdown.indexOf('--lua-filter=p.lua')).toBeLessThan(markdown.indexOf('--lua-filter=a.lua'));
-		expect(markdown).toContain('--to=gfm-raw_html');
-		expect(markdown[0]).toMatch(/-implicit_figures-raw_tex$/);
-		expect(markdown).toContain('--metadata=references-out=r.json');
-		const html = postArgs('html', run);
-		expect(html).toContain('--to=html');
-		expect(html).not.toContain('--lua-filter=p.lua');
-		expect(html).not.toContain('--metadata=link-citations=true');
-	});
-
-	it('reads the references the filter wrote, and refuses what it did not', () => {
-		expect(readReferences('[{"key":"a","text":"A.","url":"https://x"},{"key":"b","text":"B."}]')).toEqual([
-			{ key: 'a', text: 'A.', url: 'https://x' },
-			{ key: 'b', text: 'B.', url: null },
-		]);
-		expect(() => readReferences('{}')).toThrow();
-		expect(() => readReferences('[{"text":"A."}]')).toThrow();
-	});
-});
-
 
 describe('readingArgs and citingArgs', () => {
 	const reading = { obsidian: '/tmp/o.lua', filter: '/tmp/f.lua', metadata: '/tmp/m.json', bibliography: '/v/lib.bib', resourcePath: '/v', hardLineBreaks: false };

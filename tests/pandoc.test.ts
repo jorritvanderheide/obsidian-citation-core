@@ -8,13 +8,12 @@ import { TESTED_PANDOC } from '../src/core/installed';
 import { bibEntries } from '../src/core/bibliography';
 import { lostCitations, nearKey, readLostReport, reportIn } from '../src/core/citations';
 import { citationLink } from '../src/core/writing';
-import { checkArgs, citingArgs, readingArgs, withCitationKeys, MARKDOWN_TEMPLATE, postArgs, readReferences, slideArgs, type Reading } from '../src/core/document';
+import { checkArgs, citingArgs, readingArgs, withCitationKeys, type Reading } from '../src/core/document';
 import { wikilinked } from '../src/core/links';
 import { footnotes } from '../src/core/structure';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
 import { installedPandoc, installedVersion, pandocFor, runCheck, withFiles } from '../src/pandoc';
-import { slidesOf } from '../src/core/slides';
 
 function installed(program = 'pandoc'): boolean {
 	try {
@@ -30,7 +29,8 @@ const obsidian = join(process.cwd(), 'pandoc', 'obsidian.lua');
 const filter = join(process.cwd(), 'pandoc', 'wikilink-citations.lua');
 const afterCiteproc = join(process.cwd(), 'pandoc', 'after-citeproc.lua');
 const template = join(dir, 'markdown.template');
-writeFileSync(template, MARKDOWN_TEMPLATE);
+// Due Credit's Markdown export's template: the title as a heading, then the body.
+writeFileSync(template, '$if(title)$# $title$\n\n$endif$$body$\n');
 const metadata = join(dir, 'metadata.json');
 writeFileSync(metadata, '{}');
 const bib = join(dir, 'library.bib');
@@ -63,6 +63,9 @@ function exportArgs(to: 'md' | 'latex', run: Reading & { afterCiteproc: string; 
 	const format = to === 'md' ? ['--to=markdown+mark-bracketed_spans-fenced_divs-native_divs-native_spans-raw_html-raw_attribute-header_attributes', '--standalone', `--template=${run.template}`, '--shift-heading-level-by=1'] : ['--to=latex'];
 	return [...readingArgs(run), ...format, ...run.extra, ...citingArgs(run), `--output=${run.output}`];
 }
+
+/** A plugin's metadata at its simplest: the title, or the note's name. */
+const asTitle = (_frontmatter: unknown, title: string | null) => ({ title: title ?? 'note' });
 
 /** The body of a one-paragraph note, cited and rendered to plain text. */
 function cite(markdown: string): string {
@@ -291,7 +294,7 @@ describe.skipIf(!installed())('the check before a run', () => {
 				({ 'Marsh note': { path: 'Literature/Marsh note.md', file: '/v/Literature/Marsh note.md', frontmatter: { citekey: 'marsh2024' } }, 'My idea': { path: 'My idea.md', file: '/v/My idea.md', frontmatter: {} } })[linkpath] ?? null,
 			parseYaml: () => ({}),
 		};
-		const prepared = prepare('[[a]], [[Marsh note]], [[new2025]], [[My idea]] and [[Situated knowledge]].\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const prepared = prepare('[[a]], [[Marsh note]], [[new2025]], [[My idea]] and [[Situated knowledge]].\n', vault, { keyProperty: 'citekey', metadata: asTitle });
 		const output = join(dir, 'checked.json');
 		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata: keyedMetadata('check-meta', prepared.citationKeys), bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], output }), { input: prepared.markdown });
 		const report = readLostReport(reportIn(readFileSync(output, 'utf8')) ?? '');
@@ -378,7 +381,7 @@ describe.skipIf(!installed())('prepare and the filter, on generated links', () =
 			},
 			parseYaml: () => ({}),
 		};
-		const prepared = prepare(paragraphs.map((p) => p.text).join('\n\n') + '\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		const prepared = prepare(paragraphs.map((p) => p.text).join('\n\n') + '\n', vault, { keyProperty: 'citekey', metadata: asTitle });
 		const output = join(dir, 'generated.json');
 		execFileSync('pandoc', checkArgs({ obsidian, filter, metadata: keyedMetadata('generated-meta', prepared.citationKeys), bibliography, hardLineBreaks: false, resourcePath: dir, extra: [], output }), { input: prepared.markdown, maxBuffer: 1 << 26 });
 		const blocks = (JSON.parse(readFileSync(output, 'utf8')) as { blocks: { c: Inline[] }[] }).blocks;
@@ -606,7 +609,8 @@ describe.skipIf(!installed())('a note, end to end', () => {
 			resolve: (linkpath: string) => (linkpath === 'First paper' ? { path: 'Literature/First paper.md', file: join(dir, 'First paper.md'), frontmatter: { citekey: 'a' } } : null),
 			parseYaml: () => ({ title: 'Old title', tags: ['private'] }),
 		};
-		const { markdown: input, metadata, citationKeys: keys } = prepare(note, vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
+		// Due Credit's metadata, as far as this needs: the title, and a heading for the references.
+		const { markdown: input, metadata, citationKeys: keys } = prepare(note, vault, { keyProperty: 'citekey', metadata: (_frontmatter, title) => ({ title: title ?? 'note', 'reference-section-title': 'References' }) });
 		const files = { obsidian, filter, afterCiteproc, template, metadata: join(dir, 'note.json'), bibliography: bib, csl: null, hardLineBreaks: false, extra: [], resourcePath: dir, output: join(dir, 'note.md') };
 		writeFileSync(files.metadata, JSON.stringify(withCitationKeys(metadata, keys)));
 
@@ -628,234 +632,6 @@ describe.skipIf(!installed())('a note, end to end', () => {
 		expect(exported).not.toContain(bib);
 		expect(exported).toMatch(/^## References/m);
 		expect(exported).toContain('As shown (A 2024) and (A 2024).');
-	});
-});
-
-const postReferences = join(process.cwd(), 'pandoc', 'post-references.lua');
-
-/** A note's body, as a post, with In the Open's arguments: the text, and the references apart. */
-function post(format: 'markdown' | 'html', input: string): { text: string; references: string | null } {
-	const output = join(dir, `post.${format}`);
-	const references = join(dir, 'references.json');
-	rmSync(references, { force: true });
-	const withDoi = join(dir, 'doi.bib');
-	writeFileSync(withDoi, '@book{a,\n  author = {A, Ann},\n  title = {First Things},\n  publisher = {Brill},\n  year = {2024},\n  doi = {10.1163/example}\n}\n@article{b,\n  author = {B, Bob},\n  title = {Second},\n  journal = {Notes},\n  year = {2025},\n  url = {https://example.org/b}\n}\n@article{c,\n  author = {C, Cy},\n  title = {Third},\n  year = {2023}\n}\n');
-	const run = { obsidian, filter, postReferences, afterCiteproc, metadata, bibliography: withDoi, csl: null, hardLineBreaks: false, resourcePath: dir, references, output };
-	execFileSync('pandoc', postArgs(format, run), { input });
-	let written: string | null = null;
-	try {
-		written = readFileSync(references, 'utf8');
-	} catch {
-		written = null;
-	}
-	return { text: readFileSync(output, 'utf8'), references: written };
-}
-
-describe.skipIf(!installed())('a post', () => {
-	const note = 'As [[a#p. 12]] and [[b]] say, not [[c]] [^1].\n\n# A section\n\n[^1]: A note.\n';
-
-	it('as Markdown, links each citation to its entry, and takes the entries out, in order', () => {
-		const { text, references } = post('markdown', note);
-		expect(text).toContain('As ([A 2024, 12](#ref-a)) and ([B 2025](#ref-b)) say, not ([C 2023](#ref-c))');
-		expect(text).toContain('## A section');
-		expect(text).toContain('[^1]: A note.');
-		expect(text).not.toContain('First Things');
-		expect(readReferences(references ?? '')).toEqual([
-			{ key: 'a', text: 'A, Ann. 2024. *First Things*. Brill. <https://doi.org/10.1163/example>.', url: 'https://doi.org/10.1163/example' },
-			{ key: 'b', text: 'B, Bob. 2025. “Second.” *Notes*. <https://example.org/b>.', url: 'https://example.org/b' },
-			{ key: 'c', text: 'C, Cy. 2023. *Third*.', url: null },
-		]);
-	});
-
-	it('shows an image alone in its paragraph without its alt text as a caption, as Obsidian does', () => {
-		const image = 'Before.\n\n![A raised bed](<https://bw20.nl/media/bed.png>)\n\nAfter.\n';
-		expect(post('markdown', image).text).toBe('Before.\n\n![A raised bed](https://bw20.nl/media/bed.png)\n\nAfter.\n');
-		const html = post('html', image).text;
-		expect(html).toContain('<img src="https://bw20.nl/media/bed.png" alt="A raised bed" />');
-		expect(html).not.toContain('figcaption');
-	});
-
-	it('makes an image with an italic line under it a figure: in HTML with its caption, in Markdown as the image and its caption in italics', () => {
-		const figure = 'Before.\n\n![Wooden bed](<https://bw20.nl/media/bed.png>)\n*A raised bed in March.*\n\nAfter.\n';
-		expect(post('markdown', figure).text).toBe('Before.\n\n![Wooden bed](https://bw20.nl/media/bed.png)\n\n*A raised bed in March.*\n\nAfter.\n');
-		expect(post('html', figure).text).toContain('<figure>\n<img src="https://bw20.nl/media/bed.png" alt="Wooden bed" />\n<figcaption>A raised bed in March.</figcaption>\n</figure>');
-	});
-
-	it('shows math as written, in code, and math on its own as a code block', () => {
-		const math = 'Inline $E=mc^2$, and $$x$$ in a sentence.\n\n$$\n\\int_0^1 x\\,dx\n$$\n';
-		expect(post('markdown', math).text).toBe('Inline `$E=mc^2$`, and `$$x$$` in a sentence.\n\n    $$\\int_0^1 x\\,dx$$\n');
-		const html = post('html', math).text;
-		expect(html).toContain('<p>Inline <code>$E=mc^2$</code>, and <code>$$x$$</code> in a sentence.</p>\n<pre><code>$$\\int_0^1 x\\,dx$$</code></pre>');
-	});
-
-	it('as Markdown without citations, has none to take out', () => {
-		const { text, references } = post('markdown', 'Just words.\n');
-		expect(text).toBe('Just words.\n');
-		expect(readReferences(references ?? '')).toEqual([]);
-	});
-
-	it('as HTML, is finished: citations as words, the reference list at the end, headed', () => {
-		writeFileSync(metadata, JSON.stringify({ 'reference-section-title': 'References' }));
-		try {
-			const { text, references } = post('html', note);
-			expect(text).toContain('As <span class="citation" data-cites="a">(A 2024, 12)</span> and');
-			expect(text).not.toContain('href="#ref-a"');
-			expect(text).toMatch(/<h2[^>]*>A section<\/h2>/);
-			expect(text).toMatch(/<h2[^>]*>References<\/h2>/);
-			expect(text).toContain('<em>First Things</em>');
-			expect(references).toBeNull();
-		} finally {
-			writeFileSync(metadata, '{}');
-		}
-	});
-});
-
-const slidesFilter = join(process.cwd(), 'pandoc', 'slides.lua');
-
-// A style that cites in footnotes, with a reference list.
-const NOTE_CSL =
-	'<?xml version="1.0" encoding="utf-8"?>\n<style xmlns="http://purl.org/net/xbiblio/csl" class="note" version="1.0">\n' +
-	'  <info><title>Notes</title><id>slide-notes</id><updated>2026-11-04T00:00:00+00:00</updated></info>\n' +
-	'  <citation><layout suffix="." delimiter="; "><names variable="author"><name form="short"/></names><text variable="title" prefix=", "/><text variable="locator" prefix=", "/></layout></citation>\n' +
-	'  <bibliography><layout><names variable="author"/><text variable="title" prefix=", "/></layout></bibliography>\n' +
-	'</style>\n';
-
-/** A note as slides, with Take the Floor's arguments: each slide's HTML, and the notes apart. */
-function deck(note: string, options: { bibliography?: string | null; csl?: string | null } = {}): { slides: string[]; notes: string[]; html: string } {
-	const { text, notes } = slidesOf(note);
-	const { markdown } = prepare(text, { resolve: () => null, parseYaml: () => ({}) }, { name: 'deck', keyProperty: 'citekey', noteStyle: false, slides: true });
-	const output = join(dir, 'slides.html');
-	writeFileSync(metadata, JSON.stringify({ 'reference-section-title': 'References' }));
-	try {
-		execFileSync('pandoc', slideArgs({ obsidian, filter, slides: slidesFilter, afterCiteproc, metadata, bibliography: options.bibliography === undefined ? bib : options.bibliography, csl: options.csl ?? null, hardLineBreaks: false, resourcePath: dir, output }), { input: markdown });
-	} finally {
-		writeFileSync(metadata, '{}');
-	}
-	const html = readFileSync(output, 'utf8');
-	return { slides: html.split(/(?=<(?:section|div)[^>]*class="(?:[^"]*\s)?slide(?:\s[^"]*)?")/).filter((part) => part.trim() !== ''), notes, html };
-}
-
-describe.skipIf(!installed())('a note as slides', () => {
-	it('makes one slide for each, its first heading included', () => {
-		const { slides, notes } = deck('# Talk\n\nOne\n\n---\n\n## Two\n\nWords\n');
-		expect(slides).toHaveLength(2);
-		expect(notes).toHaveLength(2);
-		expect(slides[0]).toMatch(/<h1[^>]*>Talk<\/h1>|Talk/);
-		expect(slides[1]).toContain('Words');
-	});
-
-	it.each([
-		['a list before the break', '- a\n- b\n\n---\n\nTwo', 2],
-		['a break right after a list item, with a blank line', '1. a\n\n---\n\n2. b', 2],
-		['a quote before the break', '> a\n\n---\n\nTwo', 2],
-		['a callout before the break', '> [!note] A\n> b\n\n---\n\nTwo', 2],
-		['a table before the break', '| a |\n| - |\n| b |\n\n---\n\nTwo', 2],
-		['a line of text over ---, a heading', 'A title\n---\n\nStill one', 1],
-		['a rule that stays a rule', 'One\n\n***\n\nStill one', 1],
-		['--- in a code block', '```\n\n---\n\n```', 1],
-		['--- in an unclosed code block', 'One\n\n```\n\n---\n\nStill code', 1],
-		['--- in a quote', '> a\n>\n> ---\n>\n> b', 1],
-		['--- in a list item', '- a\n\n  ---\n\n  b', 1],
-		['a code block right before the break', '```\ncode\n```\n---\nTwo', 2],
-		['a break under a heading', '# One\n---\nTwo', 2],
-		['Windows line endings', 'One\r\n\r\n---\r\n\r\nTwo\r\n', 2],
-		['a math block with a blank line', '$$\na\n$$\n\n---\n\nTwo', 2],
-		['raw HTML before the break', '<div>a</div>\n\n---\n\nTwo', 2],
-		['an empty note', '', 1],
-		['a note with only breaks', '\n---\n\n---\n', 1],
-		['--- in a ::: block', '::: note\n\nA\n\n---\n\nB\n\n:::', 1],
-		['a break after a ::: block', '::: note\n\nA\n\n:::\n\n---\n\nB', 2],
-	])('agrees with slidesOf on %s', (_, note, count) => {
-		const { slides, notes } = deck(note, { bibliography: null });
-		expect(notes).toHaveLength(count);
-		expect(slides).toHaveLength(count);
-	});
-
-	it('never lets a note reach a slide', () => {
-		const { html, notes } = deck('One %%secret [[a]]%%\n\n---\n\nTwo <!-- private -->');
-		expect(notes[0]).toBe('secret [[a]]');
-		expect(html).not.toContain('secret');
-		expect(html).not.toContain('private');
-	});
-
-	it('puts the full reference at the foot of each slide that cites it, and nowhere else', () => {
-		const { slides } = deck('Claim [[a|a, p. 12]].\n\n---\n\nNothing cited.\n\n---\n\nAgain [[a]] and [[b]], [[a]].');
-		expect(slides).toHaveLength(4);
-		expect(slides[0]).toContain('(A 2024, 12)');
-		expect(slides[0]).toContain('slide-reference');
-		expect(slides[0]).toContain('First');
-		expect(slides[1]).not.toContain('slide-foot');
-		expect(slides[2]).toContain('Second');
-		expect(slides[2]!.match(/slide-reference/g)).toHaveLength(2);
-	});
-
-	it('closes with the reference list on a slide of its own', () => {
-		const { slides } = deck('Claim [[a]].\n\n---\n\nThe end.');
-		expect(slides).toHaveLength(3);
-		expect(slides[1]).not.toContain('References');
-		expect(slides[2]).toMatch(/class="[^"]*\bslide references"/);
-		expect(slides[2]).toContain('References');
-		expect(slides[2]).toContain('First');
-	});
-
-	it('has no closing slide with nothing to list', () => {
-		expect(deck('No citations.').slides).toHaveLength(1);
-		expect(deck('[[a]] and no bibliography.', { bibliography: null }).slides).toHaveLength(1);
-	});
-
-	it('keeps a link to a note of yours as its words', () => {
-		expect(deck('See [[My idea|this idea]].').slides[0]).toContain('See this idea.');
-	});
-
-	it('puts footnotes at the foot of their slide, numbered from 1 on each', () => {
-		const { slides, html } = deck('One.[^x]\n\n---\n\nTwo.[^y]\n\n[^x]: First note.\n[^y]: Second note.\n');
-		expect(slides[0]).toContain('First note.');
-		expect(slides[0]).toContain('<sup>1</sup>');
-		expect(slides[1]).toContain('Second note.');
-		expect(slides[1]).toContain('<sup>1</sup>');
-		expect(html).not.toContain('footnotes');
-		expect(html).not.toContain('footnote-ref');
-	});
-
-	it('finds a footnote defined on another slide', () => {
-		const { slides } = deck('Later.[^x]\n\n---\n\n[^x]: Defined here.\n\nTwo\n');
-		expect(slides[0]).toContain('Defined here.');
-		expect(slides[1]).not.toContain('Defined here.');
-	});
-
-	it('in a style that cites in footnotes, keeps the page, and adds no second reference', () => {
-		const csl = join(dir, 'note.csl');
-		writeFileSync(csl, NOTE_CSL);
-		const { slides } = deck('Claim [[a|a, p. 12]].', { csl });
-		expect(slides[0]).toContain('slide-note');
-		expect(slides[0]).toContain('12');
-		expect(slides[0]).not.toContain('slide-reference');
-		expect(slides[0]).toContain('<sup>1</sup>');
-		expect(slides).toHaveLength(2);
-	});
-
-	it('keeps math as math', () => {
-		const { html } = deck('Inline $x^2$.\n\n$$a = b$$\n');
-		expect(html).toContain('<math');
-		expect(html).not.toContain('<code>$');
-	});
-
-	it('leaves a web address of an image as it is', () => {
-		expect(deck('![](<app://abc/My%20Fig.png?123>)').html).toContain('src="app://abc/My%20Fig.png?123"');
-	});
-
-	it('leaves math in an image description as words', () => {
-		expect(deck('![$z$](a.png)').html).toContain('alt="z"');
-	});
-
-	it('leaves a rule on its slide', () => {
-		expect(deck('One\n\n***\n\nStill one').html).toContain('<hr');
-	});
-
-	it('survives an unclosed code block on the last slide', () => {
-		const { slides } = deck('One\n\n---\n\n```\nnever closed');
-		expect(slides).toHaveLength(2);
-		expect(slides[1]).toContain('never closed');
 	});
 });
 
@@ -889,14 +665,14 @@ describe.skipIf(!installed())('the check, as a plugin runs it', () => {
 	};
 
 	it('writes the files, runs the check and reads the report', async () => {
-		const prepared = prepare('[[a]], [[Marsh note]] and [[new2025]].\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
-		const report = await withFiles(prepared, (files) => runCheck(pandoc, checkArgs({ ...files, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], output: files.checked }), prepared.markdown, files.checked));
+		const prepared = prepare('[[a]], [[Marsh note]] and [[new2025]].\n', vault, { keyProperty: 'citekey', metadata: asTitle });
+		const report = await withFiles(prepared, {}, (files) => runCheck(pandoc, checkArgs({ ...files, bibliography: bib, hardLineBreaks: false, resourcePath: dir, extra: [], output: files.checked }), prepared.markdown, files.checked));
 		expect(report.keys).toContain('a');
 		expect(lostCitations(report, prepared.linkOf)).toEqual({ papers: ['marsh2024'], unresolved: ['new2025'] });
 	});
 
 	it('calls a check that wrote no report a bug', async () => {
-		const prepared = prepare('[[a]].\n', vault, { name: 'note', keyProperty: 'citekey', noteStyle: false });
-		await expect(withFiles(prepared, (files) => runCheck(pandoc, ['--to=json', `--output=${files.checked}`], prepared.markdown, files.checked))).rejects.toThrow('This is a bug.');
+		const prepared = prepare('[[a]].\n', vault, { keyProperty: 'citekey', metadata: asTitle });
+		await expect(withFiles(prepared, {}, (files) => runCheck(pandoc, ['--to=json', `--output=${files.checked}`], prepared.markdown, files.checked))).rejects.toThrow('This is a bug.');
 	});
 });

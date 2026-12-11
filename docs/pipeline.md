@@ -52,7 +52,7 @@ new step goes there, in its place in the order.
    keeps its first definition.
 10. **Lift headings** (`liftHeadings`). A leading H1 becomes the title and
     every other heading moves up a level, unless the note uses H1 for its own
-    sections further down.
+    sections further down. With `title: false`, as for slides, nothing moves.
 11. **Resolve images** (`imageLinks`, then `imageEmbeds`). A markdown image
     of a file in the vault, `![A chart](figure.png)`, and an embed,
     `![[figure.png|300]]`, both become a markdown image of the file Obsidian
@@ -61,9 +61,10 @@ new step goes there, in its place in the order.
     Other embeds, such as PDFs, canvases, and notes that weren't put in, are
     dropped.
 
-Then `documentMetadata` builds the metadata: the title (the lifted H1, the
-`title` property, or the file name), the reference list's heading, and only the
-properties in `DOCUMENT_KEYS`.
+Then the plugin's `metadata` (`Options.metadata`) builds the metadata from
+the parsed properties and the title, the lifted H1 or null. Pandoc reads the
+metadata as Markdown too, so its links are read for what they are, like the
+note's.
 
 ## Why the order matters
 
@@ -154,71 +155,19 @@ reports, so one the scan before pandoc read otherwise is still listed:
 likely was. The filter is the only place that decides what cites, so a
 `--bibliography` in someone's Pandoc arguments counts without any code here.
 
-## A post
+## What's each plugin's own
 
-In the Open makes a note into a post for a website instead of a file. It runs
-the same steps, with `post` in `prepare`'s options, which makes the metadata a
-post's (`postMetadata`). The frontmatter keys that go along are `POST_KEYS`
-(`postProperties`), in place of `DOCUMENT_KEYS`.
+The steps above are every plugin's. What a plugin makes of the result is its
+own, and its own `docs/` say how: Due Credit's formats and metadata, In the
+Open's posts and Take the Floor's slides. A plugin passes in what differs:
 
-`postOf` says which notes are posts themselves. A link to one of them goes to
-its post (`linkPosts`). A link to a note of your own that has no post is
-listed in `unpublished`.
+- **The metadata** (`Options.metadata`), from the note's parsed properties and
+  its title. A plugin passes on only the properties its output needs, since
+  pandoc's Word writer keeps every other one in the file.
+- **Whether the H1 is the title** (`Options.title`). Slides keep every heading
+  where it is.
+- **Its own files** (`withFiles`' `own`): a template, or a filter of its own,
+  written next to the shared ones for each run.
 
-`unshown` lists what the post won't show as Obsidian does, read from the note
-without its comments, so that a plugin can say so before it sends: callouts,
-which are quotes under their title in bold, math and Mermaid diagrams, shown
-as written in code, embedded notes and plugin blocks, which are left out, and
-links to a heading or block in the note itself, which are their words. In
-Markdown, highlights and image widths too, which HTML keeps.
-
-`postArgs` reads the note the same way. It moves every heading a level down,
-because the site shows the title as the page's one level 1 heading, and makes
-one of two things:
-
-- **Markdown**, GitHub's without raw HTML, for a site that takes the
-  references extension. With `link-citations`, each citation links to its
-  entry, `#ref-<key>`, and `pandoc/post-references.lua` takes the entries out
-  of the text into a file of their own, as JSON (`readReferences`). It runs
-  after `--citeproc` and before `after-citeproc.lua`, which clears the
-  bibliography it reads the works' DOIs from.
-- **HTML**, finished, for any other site: citations as words, and the
-  reference list at the end, under its heading.
-
-In both, `pandoc/obsidian.lua` writes math as written, in code, and math in a
-paragraph of its own as a code block: a site draws no math, and GitHub's
-Markdown would write it in a form only GitHub draws. A document keeps it.
-
-## A note as slides
-
-`slidesOf` in `src/core/slides.ts` runs before `prepare`. It's the one place a
-note is split into slides, because the notes have to land on the right slide
-and comments never reach pandoc:
-
-1. **Take out the comments** (`splitComments`), the same way `stripComments`
-   does, keeping the words of each `%%comment%%`. These are what you say over
-   the slide, and they leave here on their own, so they can't end up on a slide
-   or in a file. An HTML comment stays yours alone.
-2. **Find the breaks.** A break is `---` alone at the start of a line, with a
-   blank line or a heading above it, or nothing at all. Directly under a line
-   of text it makes that line a heading, indented it can belong to a list, and
-   in code it is code, and in a `:::` block it stays a rule. `***` and `___` stay
-   rules. In an HTML block a break is still read, so pandoc makes fewer slides than
-   `slidesOf` finds, and a plugin has to say so.
-3. **Mark each break** with a `.slide-break` div, and drop any slide with no
-   words and no notes.
-
-`prepare` then reads the marked note with `slides: true`, which leaves the first
-heading on its slide and every heading at its level. `slideArgs` reads it as
-for a document, and writes `html5`, because `obsidian.lua` writes math as code
-for `html`, which is a post.
-
-`pandoc/slides.lua` runs last, after `after-citeproc.lua`. It makes one `.slide`
-of each piece and writes math as MathML. Each slide gets a `.slide-foot` with
-the full reference of each work it cites, in a `.slide-reference`, and its
-footnotes, in a `.slide-note`, numbered from 1 on each slide. A citation that
-became a footnote, under a style that cites in them, gets no reference as well,
-since the footnote has the page and the reference doesn't. The reference list
-goes on a `.slide.references` of its own, at the end. Which element a slide is
-differs, since pandoc writes a `section` for one that starts with a heading, so
-a plugin finds them by class.
+Up to 0.7.0, the core held In the Open's posts and Take the Floor's slides too.
+Each plugin takes that code from the `0.7.0` tag when it moves to a newer core.

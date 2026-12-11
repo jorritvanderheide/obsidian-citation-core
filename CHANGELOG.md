@@ -4,6 +4,26 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
+## Unreleased
+
+- **The core knows no plugin.** What only one plugin uses left it, and
+  `prepare` and `withFiles` take what differs:
+  - `prepare`'s options are `keyProperty`, `metadata(frontmatter, title)`,
+    the plugin's own, and `title`, false to keep the H1 in the body. Its
+    links are read as before. `name`, `noteStyle`, `post`, `postOf` and
+    `slides` are gone, and so are `Prepared`'s `unpublished` and
+    `unshown`.
+  - `withFiles(prepared, own, use)` writes the shared filters, Open Sans and
+    the metadata, and the plugin's `own` files by name, and hands `use` all
+    their paths and the `folder` (`CoreFiles`). The Markdown template,
+    `post-references.lua`, `slides.lua`, `references` and `slideshow` are
+    gone from it.
+  - Gone to the plugins: `documentMetadata` and `DOCUMENT_KEYS` and
+    `MARKDOWN_TEMPLATE` (Due Credit), `postArgs`, `postMetadata`,
+    `postProperties`, `POST_KEYS`, `readReferences`, `unshown`,
+    `linkPosts` and `post-references.lua` (In the Open), and `slidesOf`,
+    `slideArgs` and `slides.lua` (Take the Floor). Each takes its code and
+    tests from the `0.7.0` tag.
 ## 0.7.0
 
 - `core/markdown.ts` is split by concern: `code.ts` (`segments`, what is

@@ -16,7 +16,8 @@ const vault: Vault = {
 	resolve: (linkpath) => notes[linkpath] ?? null,
 	parseYaml: (yaml) => (yaml.includes('title: Old') ? { title: 'Old', tags: ['private'], author: 'Ann' } : {}),
 };
-const options = { name: 'note', keyProperty: 'citekey', noteStyle: false };
+// A plugin's metadata: here the title, or the note's name, and the properties as parsed.
+const options = { keyProperty: 'citekey', metadata: (frontmatter: unknown, title: string | null) => ({ title: title ?? 'note', frontmatter }) };
 
 describe('prepare', () => {
 	it('cites a paper linked in a property that goes into the document, which pandoc reads as Markdown', () => {
@@ -40,11 +41,9 @@ describe('prepare', () => {
 		].join('\n');
 		expect(prepare(note, vault, options)).toEqual({
 			markdown: ['', '# Argument', '', 'As [[Marsh (2024) The Quiet Archive|Marsh, p. 4]] shows.', '', '![](<C:/v/Attachments/figure.png>){width=300px}', ''].join('\n'),
-			metadata: { title: 'On archives', 'reference-section-title': 'References', author: 'Ann' },
+			metadata: { title: 'On archives', frontmatter: { title: 'Old', tags: ['private'], author: 'Ann' } },
 			citationKeys: { 'Marsh (2024) The Quiet Archive': 'marsh2024' },
 			linkOf: expect.any(Function) as unknown,
-			unpublished: [],
-			unshown: [],
 		});
 	});
 
@@ -130,62 +129,15 @@ describe('prepare', () => {
 	});
 });
 
-describe('a post', () => {
-	const posts: Record<string, string> = { 'My idea': 'https://bw20.nl/log/my-idea/' };
-	const post = { ...options, post: 'markdown' as const, postOf: (linkpath: string) => posts[linkpath] ?? null };
-	const withDraft: Record<string, Linked> = { ...notes, Draft: { path: 'Notes/Draft.md', file: '/v/Notes/Draft.md', frontmatter: {} }, 'paper.pdf': { path: 'Attachments/paper.pdf', file: '/v/Attachments/paper.pdf', frontmatter: undefined } };
-	const draftVault: Vault = { ...vault, resolve: (linkpath) => withDraft[linkpath] ?? null };
-
-	it('links a note that is a post to the post, and leaves a paper a citation', () => {
-		const { markdown } = prepare('See [[My idea|this idea]], [[My idea#Why]] and [[Marsh (2024) The Quiet Archive]].', draftVault, post);
-		expect(markdown).toBe('See [this idea](<https://bw20.nl/log/my-idea/>), [My idea](<https://bw20.nl/log/my-idea/>) and [[Marsh (2024) The Quiet Archive]].');
-	});
-
-	it('lists the notes it links to that have no post, by the words the post shows, each once, and not papers, files or posts', () => {
-		const { unpublished } = prepare('[[Draft]], [[Draft|again]], [[Draft#Why]], [[Draft| again ]], [[My idea]], [[Marsh (2024) The Quiet Archive]], [[paper.pdf]], [[Nowhere]].', draftVault, post);
-		expect(unpublished).toEqual([
-			{ words: 'Draft', note: 'Draft' },
-			{ words: 'again', note: 'Draft' },
-		]);
-	});
-
-	it('lists an embed as left out only when it is, not a note the vault can read and puts in', () => {
-		const reading: Vault = { ...draftVault, read: (path) => (path === 'Notes/Draft.md' ? 'Draft text.\n' : null) };
-		expect(prepare('![[Draft]]\n\n![[paper.pdf]]\n', reading, post).unshown).toEqual([{ kind: 'embed', written: ['![[paper.pdf]]'] }]);
-		expect(prepare('![[Draft]]\n', draftVault, post).unshown).toEqual([{ kind: 'embed', written: ['![[Draft]]'] }]);
-	});
-
-	it('gives pandoc a post\'s metadata', () => {
-		expect(prepare('# Title\n\nText.', draftVault, post).metadata).toEqual({ title: 'Title' });
-	});
-
-	it('lists what it won\'t show as Obsidian does, from the note without its comments', () => {
-		const note = '---\ntitle: Old\n---\n> [!tip] Title\n> ==Marked== %%==hidden== [[#Hidden]]%% and [[#Method]].\n';
-		expect(prepare(note, draftVault, post).unshown).toEqual([
-			{ kind: 'callout', written: ['[!tip] Title'] },
-			{ kind: 'highlight', written: ['==Marked=='] },
-			{ kind: 'link within', written: ['[[#Method]]'] },
-		]);
-		expect(prepare(note, draftVault, { ...post, post: 'html' }).unshown.map((each) => each.kind)).toEqual(['callout', 'link within']);
-	});
-
-	it('leaves links alone, and lists nothing, for a document', () => {
-		const { markdown, unpublished } = prepare('[[My idea]] and [[Draft]].', draftVault, options);
-		expect(markdown).toBe('[[My idea]] and [[Draft]].');
-		expect(unpublished).toEqual([]);
-		expect(prepare('==Marked==', draftVault, options).unshown).toEqual([]);
-	});
-});
-
-describe('a note read as slides', () => {
-	it('keeps its first heading on its slide, and every heading at its level', () => {
-		const { markdown, metadata } = prepare('# On archives\n\n## Argument\n', vault, { ...options, slides: true });
+describe('a note whose title stays in it, as slides want', () => {
+	it('keeps its first heading in the body, and every heading at its level', () => {
+		const { markdown, metadata } = prepare('# On archives\n\n## Argument\n', vault, { ...options, title: false });
 		expect(markdown).toBe('# On archives\n\n## Argument\n');
 		expect(metadata.title).toBe('note');
 	});
 
 	it('still reads its links and resolves its images', () => {
-		const { markdown, citationKeys } = prepare('[[Marsh (2024) The Quiet Archive]] ![[figure.png]]', vault, { ...options, slides: true });
+		const { markdown, citationKeys } = prepare('[[Marsh (2024) The Quiet Archive]] ![[figure.png]]', vault, { ...options, title: false });
 		expect(citationKeys).toEqual({ 'Marsh (2024) The Quiet Archive': 'marsh2024' });
 		expect(markdown).toContain('![](<C:/v/Attachments/figure.png>)');
 	});

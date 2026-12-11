@@ -6,15 +6,13 @@ import { statSync } from 'fs';
 import path, { join } from 'path';
 import afterCiteproc from '../pandoc/after-citeproc.lua';
 import obsidian from '../pandoc/obsidian.lua';
-import postReferences from '../pandoc/post-references.lua';
-import slides from '../pandoc/slides.lua';
 import citations from '../pandoc/wikilink-citations.lua';
 import bold from '../fonts/OpenSans-Bold.ttf';
 import boldItalic from '../fonts/OpenSans-BoldItalic.ttf';
 import italic from '../fonts/OpenSans-Italic.ttf';
 import regular from '../fonts/OpenSans-Regular.ttf';
 import { readLostReport, reportIn, type LostReport } from './core/citations';
-import { MARKDOWN_TEMPLATE, pandocFailure, withCitationKeys } from './core/document';
+import { pandocFailure, withCitationKeys } from './core/document';
 import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, pandocVersion, searchPath, tooOldPandoc } from './core/installed';
 
 /** A failure already written as a sentence for the person reading it. */
@@ -39,64 +37,63 @@ const stopped = (code: number | null) =>
 		? 'Pandoc stopped before it finished, without saying why. Try again, and if it keeps happening, please open an issue.'
 		: `Pandoc stopped without saying why (exit code ${code}). Try again, and if it keeps happening, please open an issue.`;
 
+/** Where `withFiles` put the files every plugin's run needs. */
+export interface CoreFiles {
+	/** The temporary folder, for a file a plugin's run writes, gone afterwards. */
+	folder: string;
+	obsidian: string;
+	filter: string;
+	afterCiteproc: string;
+	/** The folder holding Open Sans. */
+	fonts: string;
+	metadata: string;
+	/** Where the check's JSON goes (`checkArgs`, `runCheck`). */
+	checked: string;
+}
+
 /**
- * Call `use` with the filters, the Markdown template, the PDF's font and the
- * document's metadata on disk, and clean up afterwards.
+ * Call `use` with the shared filters, Open Sans, the metadata and the
+ * plugin's `own` files on disk, and clean up afterwards.
  *
  * Pandoc takes all of them as paths. A plugin ships as one `main.js`, so the
- * filters and the template are bundled into it as text, and the font as bytes,
- * and written out for each export. The metadata is JSON, which pandoc reads as
- * the YAML it is, with the linked notes' citation keys in it for the filter,
- * and the bibliographies' keys when the plugin read them
- * (`withCitationKeys`). A post's references come back in a file of their own,
- * which `references` names and pandoc writes (`post-references.lua`). A note's
- * slides come back the same way, in the file `slideshow` names, and the
- * check's JSON in `checked` (`checkArgs`).
+ * filters are bundled into it as text, and the font as bytes, and written out
+ * for each run. The metadata is JSON, which pandoc reads as the YAML it is,
+ * with the linked notes' citation keys in it for the filter, and the
+ * bibliographies' keys when the plugin read them (`withCitationKeys`).
+ * `own` is the plugin's files by file name, like a template or a filter of
+ * its own, each put in `folder` under that name and handed back by it.
  */
-export async function withFiles<T>(
+export async function withFiles<Name extends string, T>(
 	prepared: { metadata: Record<string, unknown>; citationKeys: Record<string, string>; bibliographyKeys?: string[] },
-	use: (files: {
-		obsidian: string;
-		filter: string;
-		afterCiteproc: string;
-		postReferences: string;
-		slides: string;
-		template: string;
-		fonts: string;
-		metadata: string;
-		references: string;
-		slideshow: string;
-		checked: string;
-	}) => Promise<T>,
+	own: Record<Name, string>,
+	use: (files: CoreFiles & Record<Name, string>) => Promise<T>,
 ): Promise<T> {
 	const dir = await mkdtemp(join(tmpdir(), 'obsidian-citation-core-'));
 	try {
-		const files = {
+		const files: CoreFiles = {
+			folder: dir,
 			obsidian: join(dir, 'obsidian.lua'),
 			filter: join(dir, 'wikilink-citations.lua'),
 			afterCiteproc: join(dir, 'after-citeproc.lua'),
-			postReferences: join(dir, 'post-references.lua'),
-			slides: join(dir, 'slides.lua'),
-			template: join(dir, 'markdown.template'),
 			fonts: join(dir, 'fonts'),
 			metadata: join(dir, 'metadata.json'),
-			references: join(dir, 'references.json'),
-			slideshow: join(dir, 'slideshow.html'),
 			checked: join(dir, 'checked.json'),
 		};
 		await writeFile(files.obsidian, obsidian);
 		await writeFile(files.filter, citations);
 		await writeFile(files.afterCiteproc, afterCiteproc);
-		await writeFile(files.postReferences, postReferences);
-		await writeFile(files.slides, slides);
-		await writeFile(files.template, MARKDOWN_TEMPLATE);
 		await mkdir(files.fonts);
 		await writeFile(join(files.fonts, 'OpenSans-Regular.ttf'), regular);
 		await writeFile(join(files.fonts, 'OpenSans-Italic.ttf'), italic);
 		await writeFile(join(files.fonts, 'OpenSans-Bold.ttf'), bold);
 		await writeFile(join(files.fonts, 'OpenSans-BoldItalic.ttf'), boldItalic);
 		await writeFile(files.metadata, JSON.stringify(withCitationKeys(prepared.metadata, prepared.citationKeys, prepared.bibliographyKeys)));
-		return await use(files);
+		const paths = {} as Record<Name, string>;
+		for (const name of Object.keys(own) as Name[]) {
+			paths[name] = join(dir, name);
+			await writeFile(paths[name], own[name]);
+		}
+		return await use({ ...files, ...paths });
 	} finally {
 		await rm(dir, { recursive: true, force: true });
 	}
