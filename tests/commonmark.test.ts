@@ -12,7 +12,7 @@
 // The notes come from fixed seeds, so a run finds what the last run found.
 // To look further, `NOTES=100000 npx vitest run tests/commonmark.test.ts`. A
 // failure prints the first notes that fail: copy one into a test of its own in
-// `markdown.test.ts` with the fix.
+// `code.test.ts` with the fix.
 //
 // Two things the notes leave out, on purpose. A table row: Obsidian has
 // GitHub's tables, which CommonMark doesn't, and `segments` reads a row on its
@@ -20,7 +20,7 @@
 // its own kind, where the pairing here knows only `%%`.
 import { Parser } from 'commonmark';
 import { describe, expect, it } from 'vitest';
-import { stripComments } from '../src/core/markdown';
+import { stripComments } from '../src/core/strip';
 import { random } from './random';
 
 const TAG = /(%%)?(k\d{4}z)/g;

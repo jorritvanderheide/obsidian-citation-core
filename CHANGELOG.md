@@ -6,6 +6,11 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `core/markdown.ts` is split by concern: `code.ts` (`segments`, what is
+  code or math), `strip.ts` (properties, comments, plugins' blocks, tags,
+  block IDs), `structure.ts` (footnotes, the title), `embeds.ts` (embedded
+  notes and images), `links.ts` and `unshown.ts`. What `src/index.ts`
+  exports is the same.
 - A lone `@` or `-@` is a citation search, with an empty `query`
   (`citeQuery`), so a plugin's list can open as the `@` is typed. It
   waited for a character after it.

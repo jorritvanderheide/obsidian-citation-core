@@ -77,8 +77,8 @@ properties in `DOCUMENT_KEYS`.
 
 ## Code is only characters
 
-Every rewrite in `core/markdown.ts` goes through `segments`, and leaves fenced
-code blocks and backtick spans alone. A comment marker, tag or link inside code
+Every rewrite of the note goes through `segments` in `core/code.ts`, and
+leaves fenced code blocks and backtick spans alone. A comment marker, tag or link inside code
 is text, and stays exactly as written.
 
 `segments` finds the fenced blocks as CommonMark does, with the quotes and

@@ -1,5 +1,6 @@
 // A note read as slides: where one ends, and what you say over each.
-import { segments, splitComments, splitFrontmatter } from './markdown';
+import { segments } from './code';
+import { splitComments, splitFrontmatter } from './strip';
 
 /** What takes the place of a break for pandoc, which `slides.lua` splits the note at. */
 const SLIDE_BREAK = '::: {.slide-break}\n:::';

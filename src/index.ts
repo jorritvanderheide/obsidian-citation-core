@@ -7,7 +7,8 @@
 
 // Reading a note, and what's in the vault.
 export { prepare, type Linked, type Options, type Prepared, type Vault } from './core/prepare';
-export { splitFrontmatter, type Unshown, type UnshownKind } from './core/markdown';
+export { splitFrontmatter } from './core/strip';
+export { type Unshown, type UnshownKind } from './core/unshown';
 export { lineBreaks, noteStyle } from './core/document';
 
 // What cites, and the check before a run; how every run reads a note and formats its citations.

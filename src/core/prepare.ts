@@ -1,7 +1,11 @@
 // A note, made into what pandoc is given: every step, in its order.
 import { linkpathOf, propertyKey, type LinkKind } from './citations';
 import { documentMetadata, postMetadata, type Post } from './document';
-import { dropPluginBlocks, embedNotes, linkPosts, footnotes, imageEmbeds, imageLinks, liftHeadings, splitFrontmatter, stripBlockIds, stripComments, stripTags, wikilinked, wikilinks, unshown, type Unshown } from './markdown';
+import { embedNotes, imageEmbeds, imageLinks } from './embeds';
+import { linkPosts, wikilinked, wikilinks } from './links';
+import { dropPluginBlocks, splitFrontmatter, stripBlockIds, stripComments, stripTags } from './strip';
+import { footnotes, liftHeadings } from './structure';
+import { unshown, type Unshown } from './unshown';
 
 /** What a link resolves to, from the note being exported. */
 export interface Linked {

@@ -20,7 +20,8 @@ import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import { readingArgs } from '../src/core/document';
-import { segments, splitFrontmatter, stripComments } from '../src/core/markdown';
+import { segments } from '../src/core/code';
+import { splitFrontmatter, stripComments } from '../src/core/strip';
 
 type Node = { t: string; c?: unknown };
 

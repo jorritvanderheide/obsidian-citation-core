@@ -9,7 +9,7 @@ local function marker(el)
 end
 
 --- What a file is when it is an image, by its extension: `IMAGE` in
---- `src/core/markdown.ts`.
+--- `src/core/embeds.ts`.
 local IMAGES = { avif = true, bmp = true, gif = true, jpg = true, jpeg = true, png = true, svg = true, webp = true }
 
 --- An image of a file that isn't one, which `imageLinks` can't see: one by

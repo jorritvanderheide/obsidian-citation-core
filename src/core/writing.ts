@@ -9,7 +9,7 @@
 // `[[a|a, p. 4]]` is `[@a, p. 4]`, and `[[a|-a, p. 4]]` is `[-@a, p. 4]`. Not
 // after `#`: Obsidian takes `[[a#p. 4]]` for a heading.
 
-import { segments } from './markdown';
+import { segments } from './code';
 
 /**
  * Every word that starts a locator: Better BibTeX's abbreviations, their
