@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `segments`, what in a note is code, and `splitComments`, its comments
+  apart from its text, are exported: Take the Floor's `slidesOf` reads a note
+  by them.
 - `unshown` lists a Markdown embed of a file that isn't an image,
   `![](Notes.md)`, as left out, which it is. A post lost it without a word.
 - `styleChoices`, the choices a plugin's Citation style list shows: pandoc's
