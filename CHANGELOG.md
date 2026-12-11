@@ -4,7 +4,7 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
-## Unreleased
+## 0.12.0
 
 - `withFiles` takes `{ fonts: false }` to leave Open Sans out of its folder.
   The fonts are about 600 KB on every run, and only a PDF needs them. Due
