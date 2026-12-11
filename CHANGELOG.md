@@ -4,6 +4,11 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
+## Unreleased
+
+- `styleChoices` ends with `ANOTHER_STYLE`, "Another .csl file…", for a
+  plugin to open a file dialog when it's picked: for a style Zotero doesn't
+  have, or a Zotero that keeps its styles somewhere else.
 ## 0.8.0
 
 - `unshown` reads a Markdown image by `obsidian.lua`'s own rule, so a path

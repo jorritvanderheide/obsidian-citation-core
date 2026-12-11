@@ -96,14 +96,25 @@ export function withExtension(path: string, extension: string): string {
 }
 
 /**
+ * The choice in the style list that asks for a `.csl` file of your own. Not a
+ * style: a plugin opens a file dialog when it's picked, and stores the file
+ * chosen. `<` and `>` can't be in a file name on Windows, so no style is
+ * called this.
+ */
+export const ANOTHER_STYLE = '<another .csl file>';
+
+/**
  * The choices under Citation style, by the value the setting stores: pandoc's
  * own style for none, then each style Zotero has installed, by the title Zotero
  * shows, sorted. A style set before that isn't among them, like the path to a
  * .csl file, stays a choice, by what it is, so opening the list loses nothing.
+ * Last, `ANOTHER_STYLE`, for a file Zotero doesn't have, or a Zotero that keeps
+ * its styles somewhere else.
  */
 export function styleChoices(installed: readonly { name: string; title: string }[], current: string): Record<string, string> {
 	const choices: Record<string, string> = { '': 'Chicago author-date (pandoc’s own)' };
 	for (const style of [...installed].sort((a, b) => a.title.localeCompare(b.title))) choices[style.name] = style.title;
 	if (!(current in choices)) choices[current] = current;
+	choices[ANOTHER_STYLE] = 'Another .csl file…';
 	return choices;
 }
