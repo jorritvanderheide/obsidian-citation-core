@@ -676,3 +676,20 @@ describe.skipIf(!installed())('the check, as a plugin runs it', () => {
 		await expect(withFiles(prepared, {}, (files) => runCheck(pandoc, ['--to=json', `--output=${files.checked}`], prepared.markdown, files.checked))).rejects.toThrow('This is a bug.');
 	});
 });
+
+describe('withFiles', () => {
+	it("writes a plugin's own file next to pandoc's, under its name, and hands back its path", async () => {
+		const written = await withFiles({ metadata: { title: 'T' }, citationKeys: {} }, { 'slides.lua': '-- mine\n' }, async (files) => ({
+			mine: readFileSync(files['slides.lua'], 'utf8'),
+			inFolder: files['slides.lua'] === join(files.folder, 'slides.lua'),
+			metadata: JSON.parse(readFileSync(files.metadata, 'utf8')) as unknown,
+		}));
+		expect(written).toEqual({ mine: '-- mine\n', inFolder: true, metadata: { title: 'T' } });
+	});
+
+	it("refuses a name that is a path, or one of the core's own", async () => {
+		for (const name of ['', '..', '../out.txt', 'sub/x.lua', 'a\\b.lua', 'metadata.json', 'wikilink-citations.lua', 'fonts', 'metadata', 'folder', 'checked']) {
+			await expect(withFiles({ metadata: {}, citationKeys: {} }, { [name]: 'x' }, () => Promise.resolve())).rejects.toThrow('This is a bug.');
+		}
+	});
+});

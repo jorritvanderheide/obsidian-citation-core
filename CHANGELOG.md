@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `withFiles` refuses a name for a plugin's own file that is a path, or
+  one of the core's own files, as a bug: it could replace the citation filter
+  or the metadata, or write outside its folder.
 - The shared messages fit every plugin: the check's report says "the check
   for lost citations", where it said "the check before the export", and so
   does `keyPropertyStatus`. `missingStyle(path, settings)` says to pick

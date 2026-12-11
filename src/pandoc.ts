@@ -3,7 +3,7 @@ import { execFile, spawn } from 'child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { statSync } from 'fs';
-import path, { join } from 'path';
+import path, { basename, join } from 'path';
 import afterCiteproc from '../pandoc/after-citeproc.lua';
 import obsidian from '../pandoc/obsidian.lua';
 import citations from '../pandoc/wikilink-citations.lua';
@@ -61,7 +61,10 @@ export interface CoreFiles {
  * with the linked notes' citation keys in it for the filter, and the
  * bibliographies' keys when the plugin read them (`withCitationKeys`).
  * `own` is the plugin's files by file name, like a template or a filter of
- * its own, each put in `folder` under that name and handed back by it.
+ * its own, each put in `folder` under that name and handed back by it. A
+ * name is a plain file name, and not one of the core's: `CoreFiles`' keys and
+ * `obsidian.lua`, `wikilink-citations.lua`, `after-citeproc.lua`, `fonts`,
+ * `metadata.json` and `checked.json`.
  */
 export async function withFiles<Name extends string, T>(
 	prepared: { metadata: Record<string, unknown>; citationKeys: Record<string, string>; bibliographyKeys?: string[] },
@@ -89,7 +92,13 @@ export async function withFiles<Name extends string, T>(
 		await writeFile(join(files.fonts, 'OpenSans-BoldItalic.ttf'), boldItalic);
 		await writeFile(files.metadata, JSON.stringify(withCitationKeys(prepared.metadata, prepared.citationKeys, prepared.bibliographyKeys)));
 		const paths = {} as Record<Name, string>;
+		const taken = new Set<string>([...Object.keys(files), ...Object.values<string>({ ...files }).map((path) => basename(path))]);
 		for (const name of Object.keys(own) as Name[]) {
+			// A plain file name of its own: one of the core's would replace a
+			// filter or the metadata, and a path could leave the folder.
+			if (name === '' || /[/\\]/.test(name) || name === '.' || name === '..' || taken.has(name)) {
+				throw new ExportError(`A plugin asked for a file called "${name}" next to pandoc's own, which it can't have. This is a bug. Please open an issue.`);
+			}
 			paths[name] = join(dir, name);
 			await writeFile(paths[name], own[name]);
 		}
