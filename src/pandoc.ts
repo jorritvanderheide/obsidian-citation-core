@@ -44,7 +44,7 @@ export interface CoreFiles {
 	obsidian: string;
 	filter: string;
 	afterCiteproc: string;
-	/** The folder holding Open Sans. */
+	/** The folder holding Open Sans. Not there when `withFiles` was asked for `fonts: false`. */
 	fonts: string;
 	metadata: string;
 	/** Where the check's JSON goes (`checkArgs`, `runCheck`). */
@@ -65,11 +65,16 @@ export interface CoreFiles {
  * name is a plain file name, and not one of the core's: `CoreFiles`' keys and
  * `obsidian.lua`, `wikilink-citations.lua`, `after-citeproc.lua`, `fonts`,
  * `metadata.json` and `checked.json`.
+ *
+ * Open Sans is for a PDF, and about 600 KB. A run that makes no PDF, like one
+ * a plugin makes often for words to show in a note, can leave it out with
+ * `fonts: false`: `files.fonts` is then a folder that isn't there.
  */
 export async function withFiles<Name extends string, T>(
 	prepared: { metadata: Record<string, unknown>; citationKeys: Record<string, string>; bibliographyKeys?: string[] },
 	own: Record<Name, string>,
 	use: (files: CoreFiles & Record<Name, string>) => Promise<T>,
+	options: { fonts?: boolean } = {},
 ): Promise<T> {
 	const dir = await mkdtemp(join(tmpdir(), 'obsidian-citation-core-'));
 	try {
@@ -85,11 +90,13 @@ export async function withFiles<Name extends string, T>(
 		await writeFile(files.obsidian, obsidian);
 		await writeFile(files.filter, citations);
 		await writeFile(files.afterCiteproc, afterCiteproc);
-		await mkdir(files.fonts);
-		await writeFile(join(files.fonts, 'OpenSans-Regular.ttf'), regular);
-		await writeFile(join(files.fonts, 'OpenSans-Italic.ttf'), italic);
-		await writeFile(join(files.fonts, 'OpenSans-Bold.ttf'), bold);
-		await writeFile(join(files.fonts, 'OpenSans-BoldItalic.ttf'), boldItalic);
+		if (options.fonts !== false) {
+			await mkdir(files.fonts);
+			await writeFile(join(files.fonts, 'OpenSans-Regular.ttf'), regular);
+			await writeFile(join(files.fonts, 'OpenSans-Italic.ttf'), italic);
+			await writeFile(join(files.fonts, 'OpenSans-Bold.ttf'), bold);
+			await writeFile(join(files.fonts, 'OpenSans-BoldItalic.ttf'), boldItalic);
+		}
 		await writeFile(files.metadata, JSON.stringify(withCitationKeys(prepared.metadata, prepared.citationKeys, prepared.bibliographyKeys)));
 		const paths = {} as Record<Name, string>;
 		const taken = new Set<string>([...Object.keys(files), ...Object.values<string>({ ...files }).map((path) => basename(path))]);

@@ -6,9 +6,13 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
-- `readCitation` and `CitationReading` are no longer exported. Due Credit
-  shows a citation as it reads with pandoc's own run of the filter and
-  citeproc, so nothing repeats how the filter reads a label.
+- `withFiles` takes `{ fonts: false }` to leave Open Sans out of its folder.
+  The fonts are about 600 KB on every run, and only a PDF needs them. Due
+  Credit runs pandoc often to show citations in the note, and makes no PDF
+  there.
+- `readCitation` and `CitationReading` are no longer exported. Due Credit now
+  shows a citation by running the filter and citeproc through pandoc, so
+  nothing else has to copy how the filter reads a label.
 
 ## 0.11.0
 

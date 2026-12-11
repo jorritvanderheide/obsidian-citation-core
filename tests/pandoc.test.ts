@@ -1,6 +1,6 @@
 // The filter and the pipeline against a real pandoc, skipped where there is none.
 import { execFileSync } from 'child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -685,6 +685,12 @@ describe('withFiles', () => {
 			metadata: JSON.parse(readFileSync(files.metadata, 'utf8')) as unknown,
 		}));
 		expect(written).toEqual({ mine: '-- mine\n', inFolder: true, metadata: { title: 'T' } });
+	});
+
+	it('writes Open Sans, unless asked not to', async () => {
+		const fonts = (options?: { fonts?: boolean }) => withFiles({ metadata: {}, citationKeys: {} }, {}, (files) => Promise.resolve(existsSync(join(files.fonts, 'OpenSans-Regular.ttf'))), options);
+		expect(await fonts()).toBe(true);
+		expect(await fonts({ fonts: false })).toBe(false);
 	});
 
 	it("refuses a name that is a path, or one of the core's own", async () => {
