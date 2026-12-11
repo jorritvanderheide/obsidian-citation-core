@@ -4,7 +4,7 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
-## Unreleased
+## 0.8.0
 
 - `unshown` reads a Markdown image by `obsidian.lua`'s own rule, so a path
   on a Windows drive or with something after its extension, like
