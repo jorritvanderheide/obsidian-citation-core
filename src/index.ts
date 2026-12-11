@@ -15,7 +15,7 @@ export { lineBreaks, noteStyle } from './core/document';
 
 // What cites, and the check before a run; how every run reads a note and formats its citations.
 export { checkArgs, citingArgs, readingArgs, type Reading } from './core/document';
-export { keyPropertyStatus, lostCitations, nearKey, propertyKey, type Lost, type LostReport } from './core/citations';
+export { keyPropertyStatus, lostCitations, nearKey, propertyKey, type LinkKind, type Lost, type LostReport } from './core/citations';
 
 // Writing a citation, and the works to pick one from.
 export { citationLink, citeQuery, linkAt, linkName, toggleAuthor, withPage, type CiteQuery, type LinkSpan } from './core/writing';
