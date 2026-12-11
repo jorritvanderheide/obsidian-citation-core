@@ -6,7 +6,7 @@
 import { linkpathOf } from './citations';
 import { MATH, segments } from './code';
 import { PLUGIN_BLOCK } from './strip';
-import { EMBED, isImage, MARKDOWN_IMAGE, SCHEME } from './embeds';
+import { EMBED, isImage, MARKDOWN_IMAGE } from './embeds';
 import { LINK } from './links';
 
 /** Every kind of thing a post won't show as Obsidian does, in the order they're listed. */
@@ -77,10 +77,11 @@ export function unshown(text: string, post: 'markdown' | 'html', goesIn?: (targe
 				else if (post === 'markdown' && WIDTH.test(`|${label}`)) add('width', embed);
 			}
 			for (const [image, description = '', target = ''] of part.matchAll(MARKDOWN_IMAGE)) {
-				// A file that isn't an image, `![](Notes.md)`, is left out, as
-				// `imageLinks` and `obsidian.lua` leave it out.
+				// A file that isn't an image, `![](Notes.md)`, is left out, by
+				// `obsidian.lua`'s own rule: no scheme of two letters or more, a
+				// Windows drive being none, and no image's extension at its end.
 				const written = target.startsWith('<') ? target.slice(1, -1) : target;
-				if (written !== '' && !SCHEME.test(written) && !written.startsWith('#') && !isImage(written.replace(/%20/g, ' '))) add('embed', image);
+				if (!/^[a-z][a-z0-9+.-]+:/i.test(written) && !/\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i.test(written)) add('embed', image);
 				else if (post === 'markdown' && WIDTH.test(description)) add('width', image);
 			}
 			for (const [link, target = ''] of part.matchAll(LINK)) if (linkpathOf(target).trim() === '') add('link within', link);

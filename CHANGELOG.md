@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `unshown` reads a Markdown image by `obsidian.lua`'s own rule, so a path
+  on a Windows drive or with something after its extension, like
+  `![](C:/x/a.pdf)` or `![](pic.png#x)`, is listed as left out, as it is.
 - `withFiles` refuses a name for a plugin's own file that is a path, or
   one of the core's own files, as a bug: it could replace the citation filter
   or the metadata, or write outside its folder.

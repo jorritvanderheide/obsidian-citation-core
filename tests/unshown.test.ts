@@ -55,4 +55,8 @@ describe('unshown', () => {
 	it('lists a Markdown embed of a file that is no image as left out, and keeps images and web addresses', () => {
 		expect(unshown('![](Notes.md) ![](<My notes.md>) ![](paper.pdf) ![a](bed.png) ![b](https://x.org/a.png)\n', 'html')).toEqual([{ kind: 'embed', written: ['![](Notes.md)', '![](<My notes.md>)', '![](paper.pdf)'] }]);
 	});
+
+	it('reads a Markdown image as obsidian.lua does: a drive is no scheme, and what follows the extension makes it no image', () => {
+		expect(unshown('![](C:/x/a.pdf) ![](pic.png#x) ![](C:/x/b.png) ![](data:image/png;base64,AA)\n', 'html')).toEqual([{ kind: 'embed', written: ['![](C:/x/a.pdf)', '![](pic.png#x)'] }]);
+	});
 });

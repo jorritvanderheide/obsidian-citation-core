@@ -11,8 +11,9 @@ new step goes there, in its place in the order.
    and past code, each closed only by its own marker. A comment left open runs
    to the end of the note, to be safe.
 3. **Put embedded notes in** (`embedNotes`), when the plugin gives the vault
-   a `read`, as `obsidianVault` does. A plugin that gives none, as In the Open
-   and Take the Floor don't yet, leaves embedded notes out in step 12. `![[note]]` is the note without
+   a `read`, as `obsidianVault` does and Due Credit's export uses. In the Open
+   and Take the Floor give none on purpose, so embedded notes are left out, in
+   step 11. `![[note]]` is the note without
    its leading H1, which is its title, as the note's own H1 is the document's,
    `![[note#Heading]]` the heading and its section, and `![[note#^abc]]`
    the paragraph, list item or table that block ID names. The embedded text
