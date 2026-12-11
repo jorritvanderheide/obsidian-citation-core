@@ -61,7 +61,7 @@
           inherit (package) version;
           src = ./.;
           # Update with: nix run nixpkgs#prefetch-npm-deps -- package-lock.json
-          npmDepsHash = "sha256-/TuexDdNxKJ5ihc1eerjrSLJMsAj/4Q8GwO4EZW/naY=";
+          npmDepsHash = "sha256-u1UrWI3udPr/XhF/bUS7D5+KqsFu5Y6POw8iVdnoS0E=";
           nodejs = pkgs.nodejs_24;
           nativeBuildInputs = [ pandoc ];
           buildPhase = ''

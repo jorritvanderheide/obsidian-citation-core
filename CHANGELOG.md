@@ -4,7 +4,7 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
-## Unreleased
+## 0.10.0
 
 - `expandHome` is no longer exported: no plugin imports it, as the new
   `scripts/uses.mjs` shows, which lists the plugins that import each export.
