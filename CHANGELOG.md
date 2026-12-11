@@ -6,6 +6,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `unshown` lists a Markdown embed of a file that isn't an image,
+  `![](Notes.md)`, as left out, which it is. A post lost it without a word.
 - `styleChoices`, the choices a plugin's Citation style list shows: pandoc's
   own style, then Zotero's installed styles by title, and a style set before
   that isn't among them. It was Due Credit's; In the Open and Take the Floor

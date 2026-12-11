@@ -230,7 +230,7 @@ function relinked(text: string, from: string, relink: (linkpath: string, from: s
 /** `![description](path "title")`, with the path in `<…>` or not. */
 export const MARKDOWN_IMAGE = /!\[((?:[^\]\\]|\\.)*)\]\(\s*(<[^>\n]*>|[^\s)]+)(\s+"[^"\n]*")?\s*\)/g;
 /** An address with a scheme, `https:` or `data:`, which is no file in the vault. */
-const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+export const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
  * Every markdown image of a file in the vault, `![A bed](bed.png)`, as the

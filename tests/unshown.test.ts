@@ -51,4 +51,8 @@ describe('unshown', () => {
 	it('names a block with nothing inside by its opening line', () => {
 		expect(unshown('```mermaid\n```\n', 'markdown')).toEqual([{ kind: 'mermaid', written: ['```mermaid'] }]);
 	});
+
+	it('lists a Markdown embed of a file that is no image as left out, and keeps images and web addresses', () => {
+		expect(unshown('![](Notes.md) ![](<My notes.md>) ![](paper.pdf) ![a](bed.png) ![b](https://x.org/a.png)\n', 'html')).toEqual([{ kind: 'embed', written: ['![](Notes.md)', '![](<My notes.md>)', '![](paper.pdf)'] }]);
+	});
 });

@@ -6,7 +6,7 @@
 import { linkpathOf } from './citations';
 import { MATH, segments } from './code';
 import { PLUGIN_BLOCK } from './strip';
-import { EMBED, isImage, MARKDOWN_IMAGE } from './embeds';
+import { EMBED, isImage, MARKDOWN_IMAGE, SCHEME } from './embeds';
 import { LINK } from './links';
 
 /** Every kind of thing a post won't show as Obsidian does, in the order they're listed. */
@@ -39,8 +39,9 @@ const WIDTH = /\|\s*\d+(?:x\d+)?\s*$/;
  * - Math, and a Mermaid diagram, are shown as written, as code: a site draws
  *   neither.
  * - An embedded note, PDF or canvas is left out (`imageEmbeds`), unless
- *   `goesIn` says it goes in, as a note the vault can read does, and so is a
- *   plugin's block (`dropPluginBlocks`).
+ *   `goesIn` says it goes in, as a note the vault can read does. A Markdown
+ *   embed of a file that isn't an image, `![](Notes.md)`, is always left out
+ *   (`imageLinks`), and so is a plugin's block (`dropPluginBlocks`).
  * - A link to a heading or a block in the note itself, `[[#Method]]`, is its
  *   words: a site gives its headings ids of its own.
  */
@@ -75,7 +76,13 @@ export function unshown(text: string, post: 'markdown' | 'html', goesIn?: (targe
 				if (!isImage(target) && !goesIn?.(target)) add('embed', embed);
 				else if (post === 'markdown' && WIDTH.test(`|${label}`)) add('width', embed);
 			}
-			if (post === 'markdown') for (const [image, description = ''] of part.matchAll(MARKDOWN_IMAGE)) if (WIDTH.test(description)) add('width', image);
+			for (const [image, description = '', target = ''] of part.matchAll(MARKDOWN_IMAGE)) {
+				// A file that isn't an image, `![](Notes.md)`, is left out, as
+				// `imageLinks` and `obsidian.lua` leave it out.
+				const written = target.startsWith('<') ? target.slice(1, -1) : target;
+				if (written !== '' && !SCHEME.test(written) && !written.startsWith('#') && !isImage(written.replace(/%20/g, ' '))) add('embed', image);
+				else if (post === 'markdown' && WIDTH.test(description)) add('width', image);
+			}
 			for (const [link, target = ''] of part.matchAll(LINK)) if (linkpathOf(target).trim() === '') add('link within', link);
 		});
 	}
