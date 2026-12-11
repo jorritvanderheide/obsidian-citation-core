@@ -47,7 +47,7 @@ describe("what to say about a file that isn't there", () => {
 	});
 
 	it('says where to pick another style', () => {
-		expect(missingStyle('/home/a/Zotero/styles/apa.csl', 'Settings → In the Open')).toBe("There's no citation style at /home/a/Zotero/styles/apa.csl. Pick one Zotero has installed under Settings → In the Open → Citation style.");
+		expect(missingStyle('/home/a/Zotero/styles/apa.csl', 'Settings → In the Open')).toBe("There's no citation style at /home/a/Zotero/styles/apa.csl. Choose another under Settings → In the Open → Citation style, or pick the file again with Another .csl file….");
 	});
 });
 

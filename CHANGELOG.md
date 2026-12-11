@@ -6,9 +6,12 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `missingStyle` says to choose another style, or pick the file again with
+  Another .csl file…, since the missing style may be a file you picked.
 - `styleChoices` ends with `ANOTHER_STYLE`, "Another .csl file…", for a
   plugin to open a file dialog when it's picked: for a style Zotero doesn't
   have, or a Zotero that keeps its styles somewhere else.
+
 ## 0.8.0
 
 - `unshown` reads a Markdown image by `obsidian.lua`'s own rule, so a path

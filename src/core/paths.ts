@@ -55,11 +55,11 @@ export function missingBibliography(path: string, doing: 'export' | 'publish' | 
 
 /**
  * What to say when the citation style the setting names isn't there, as when
- * it was removed in Zotero. `settings` says where the setting is, like
+ * it was removed in Zotero, or the file picked for it was moved. `settings` says where the setting is, like
  * "Settings → In the Open".
  */
 export function missingStyle(path: string, settings: string): string {
-	return `There's no citation style at ${path}. Pick one Zotero has installed under ${settings} → Citation style.`;
+	return `There's no citation style at ${path}. Choose another under ${settings} → Citation style, or pick the file again with Another .csl file….`;
 }
 
 /** Whether `path` is inside `folder`, on disk. `..draft.md` is a name, not a way out. */
