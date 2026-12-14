@@ -213,14 +213,8 @@ function relinked(text: string, from: string, relink: (linkpath: string, from: s
 				return to === null ? link : `${open}${to}${escaped ? '\\' : ''}`;
 			})
 			.replace(MARKDOWN_IMAGE, (image: string, description: string, target: string, title?: string) => {
-				const written = target.startsWith('<') ? target.slice(1, -1) : target;
-				if (written === '' || SCHEME.test(written) || written.startsWith('#')) return image;
-				let linkpath = written;
-				try {
-					linkpath = decodeURI(written);
-				} catch {
-					// A lone % is part of the name.
-				}
+				const linkpath = imageTarget(target);
+				if (linkpath === null) return image;
 				const to = relink(linkpath, from);
 				return to === null ? image : `![${description}](<${to}>${title ?? ''})`;
 			}),
@@ -231,6 +225,21 @@ function relinked(text: string, from: string, relink: (linkpath: string, from: s
 export const MARKDOWN_IMAGE = /!\[((?:[^\]\\]|\\.)*)\]\(\s*(<[^>\n]*>|[^\s)]+)(\s+"[^"\n]*")?\s*\)/g;
 /** An address with a scheme, `https:` or `data:`, which is no file in the vault. */
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/**
+ * The file a markdown image's target names, with its `%20`s decoded, or null
+ * when it names none: empty, an address with a scheme, or `#` within the note.
+ */
+function imageTarget(target: string): string | null {
+	const written = target.startsWith('<') ? target.slice(1, -1) : target;
+	if (written === '' || SCHEME.test(written) || written.startsWith('#')) return null;
+	try {
+		return decodeURI(written);
+	} catch {
+		// A lone % is part of the name.
+		return written;
+	}
+}
 
 /**
  * Every markdown image of a file in the vault, `![A bed](bed.png)`, as the
@@ -248,14 +257,8 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 export function imageLinks(text: string, resolve: (linkpath: string) => string | null): string {
 	return outsideCode(text, (prose) =>
 		prose.replace(MARKDOWN_IMAGE, (image: string, description: string, target: string, title?: string) => {
-			const written = target.startsWith('<') ? target.slice(1, -1) : target;
-			if (written === '' || SCHEME.test(written) || written.startsWith('#')) return image;
-			let linkpath = written;
-			try {
-				linkpath = decodeURI(written);
-			} catch {
-				// A lone % is part of the name.
-			}
+			const linkpath = imageTarget(target);
+			if (linkpath === null) return image;
 			const path = resolve(linkpath);
 			if (!IMAGE.test(linkpath)) return path === null ? image : '';
 			if (path === null) return image;
