@@ -25,7 +25,8 @@ export function pandocStatus(found: { executable: string; version: string; notic
  * works it holds, so you know it's the right one. `plugin` is the plugin's
  * name, and `doing` what it does without citations, for `missingBibliography`.
  * `exists` and `read` look on disk, and `read` is only asked about a `.bib`
- * that's there.
+ * that's there. Ask only when the setting is set: an empty one is no
+ * bibliography, with nothing to say, and `file` would be the vault's folder.
  */
 export async function bibliographyStatus(
 	file: string,
