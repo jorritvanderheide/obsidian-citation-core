@@ -6,7 +6,7 @@
 import { linkpathOf } from './citations';
 import { MATH, segments } from './code';
 import { PLUGIN_BLOCK } from './strip';
-import { EMBED, isImage, MARKDOWN_IMAGE } from './embeds';
+import { EMBED, IMAGE, isImage, MARKDOWN_IMAGE } from './embeds';
 import { LINK } from './links';
 
 /** Every kind of thing a post won't show as Obsidian does, in the order they're listed. */
@@ -81,7 +81,7 @@ export function unshown(text: string, post: 'markdown' | 'html', goesIn?: (targe
 				// `obsidian.lua`'s own rule: no scheme of two letters or more, a
 				// Windows drive being none, and no image's extension at its end.
 				const written = target.startsWith('<') ? target.slice(1, -1) : target;
-				if (!/^[a-z][a-z0-9+.-]+:/i.test(written) && !/\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i.test(written)) add('embed', image);
+				if (!/^[a-z][a-z0-9+.-]+:/i.test(written) && !IMAGE.test(written)) add('embed', image);
 				else if (post === 'markdown' && WIDTH.test(description)) add('width', image);
 			}
 			for (const [link, target = ''] of part.matchAll(LINK)) if (linkpathOf(target).trim() === '') add('link within', link);

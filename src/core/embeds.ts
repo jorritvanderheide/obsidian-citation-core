@@ -8,7 +8,7 @@ import { splitFrontmatter, stripComments } from './strip';
 import { FOOTNOTE, LEADING_H1 } from './structure';
 import { wikilinked } from './links';
 
-const IMAGE = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
+export const IMAGE = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
 export const EMBED = /!\[\[([^\]|#^]+)(?:[#^][^\]|]*)?(?:\|([^\]]*))?\]\]/g;
 const EMBED_LINE = new RegExp(`^[ \\t]*${EMBED.source}[ \\t]*(?:\\r?\\n|$)`, 'gm');
 
