@@ -13,7 +13,7 @@ import { wikilinked } from '../src/core/links';
 import { footnotes } from '../src/core/structure';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
-import { ExportError, installedPandoc, installedVersion, pandocFor, runCheck, withFiles } from '../src/pandoc';
+import { ExportError, failureMessage, installedPandoc, installedVersion, pandocFor, runCheck, withFiles } from '../src/pandoc';
 
 function installed(program = 'pandoc'): boolean {
 	try {
@@ -674,6 +674,15 @@ describe.skipIf(!installed())('the check, as a plugin runs it', () => {
 	it('calls a check that wrote no report a bug', async () => {
 		const prepared = prepare('[[a]].\n', vault, { keyProperty: 'citekey', metadata: asTitle });
 		await expect(withFiles(prepared, {}, (files) => runCheck(pandoc, ['--to=json', `--output=${files.checked}`], prepared.markdown, files.checked))).rejects.toThrow('This is a bug.');
+	});
+});
+
+describe('failureMessage', () => {
+	it('shows an ExportError as written, and anything else as a bug', () => {
+		expect(failureMessage(new ExportError('There is no bibliography at x.'), 'Due Credit')).toBe('There is no bibliography at x.');
+		expect(failureMessage(new TypeError("Cannot read properties of undefined"), 'In the Open')).toBe(
+			"In the Open ran into something it didn't expect. This is a bug. Please open an issue, and say what you were doing. (Cannot read properties of undefined)",
+		);
 	});
 });
 

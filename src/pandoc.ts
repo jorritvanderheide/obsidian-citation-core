@@ -19,6 +19,18 @@ import { DEFAULT_PANDOC, findOnPath, oldPandoc, pandocAge, pandocExecutable, pan
 export class ExportError extends Error {}
 
 /**
+ * What a notice says when a command fails. An `ExportError` was written to be
+ * read, and says what happened and what to do, so it is shown as it is.
+ * Anything else is something nobody wrote a sentence for, so it is said to be
+ * a bug, with what it was at the end. `plugin` is the plugin's name.
+ */
+export function failureMessage(error: unknown, plugin: string): string {
+	if (error instanceof ExportError) return error.message;
+	const message = error instanceof Error ? error.message : String(error);
+	return `${plugin} ran into something it didn't expect. This is a bug. Please open an issue, and say what you were doing. (${message})`;
+}
+
+/**
  * What pandoc runs with: this process's environment, and on macOS a PATH with
  * the folders its installers use, which an app started from the Dock lacks,
  * so pandoc finds xelatex or typst, and xelatex the programs it runs. Only

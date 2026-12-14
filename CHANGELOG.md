@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `failureMessage(error, plugin)` is what a notice says when a command fails:
+  an `ExportError` as written, and anything else as a bug, with what it was.
+  In the Open and Take the Floor showed an unexpected error as it came, as
+  "Cannot read properties of undefined", where Due Credit said it was a bug.
 - `notBibFile(name, plugin, inSettings)` says a bibliography isn't a `.bib`
   file, in the one sentence the three plugins each wrote for themselves, and
   points at "it" from under the setting.
