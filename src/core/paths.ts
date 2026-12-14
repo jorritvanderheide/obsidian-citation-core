@@ -1,5 +1,6 @@
 // Paths, as strings. Nothing here touches the disk.
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'path';
+import { SCHEME } from './embeds';
 
 /** `~`, `~/…` and, as on Windows, `~\\…` as the home folder, the way a shell reads them. */
 export function expandHome(path: string, home: string): string {
@@ -35,9 +36,11 @@ export function cslPath(value: string, styles: string): string {
  * in the styles folder of Zotero's own data folder, and a path from the vault,
  * as `settingPath` reads one, so `Styles/journal.csl` works. A Zotero whose
  * data was moved keeps its styles elsewhere, and they are named by path
- * (`missingStyle`).
+ * (`missingStyle`). A web address stays as written, so a message about it
+ * names what was set.
  */
 export function stylePath(value: string, vault: string, home: string): string {
+	if (SCHEME.test(value)) return value;
 	return /[/\\]/.test(value) ? settingPath(value, vault, home) : cslPath(value, zoteroStyles(home));
 }
 

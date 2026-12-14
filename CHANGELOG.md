@@ -54,7 +54,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
   path with a folder in it, `Styles/journal.csl`, from there, as
   `settingPath` reads one. Before, it passed such a path on as written, so
   pandoc looked for it in Obsidian's working folder and didn't find it. Due
-  Credit's `noteStylePath` did this on its own, and can be this now.
+  Credit's `noteStylePath` did this on its own, and can be this now. A web
+  address stays as written, so a message about it names what was set.
 - `linkName`, and so `withPage` and `toggleAuthor`, name a link typed with
   `.md`, `[[marsh2024.md]]`, without it, as `citationLink` already did. Before,
   Toggle author in citation wrote `-marsh2024.md`, which the filter doesn't

@@ -44,6 +44,11 @@ describe('stylePath', () => {
 	it('reads a path from the vault', () => {
 		expect(stylePath('Styles/journal.csl', '/vault', '/home/a')).toBe('/vault/Styles/journal.csl');
 	});
+
+	// So a message about it names what was set.
+	it('leaves a web address as written', () => {
+		expect(stylePath('https://www.zotero.org/styles/apa', '/vault', '/home/a')).toBe('https://www.zotero.org/styles/apa');
+	});
 });
 
 describe('notBibFile', () => {
