@@ -1,5 +1,5 @@
 // A note, made into what pandoc is given: every step, in its order.
-import { linkpathOf, propertyKey, type LinkKind } from './citations';
+import { linkpathOf, propertiesOf, propertyKey, type LinkKind } from './citations';
 import { embedNotes, imageEmbeds, imageLinks } from './embeds';
 import { wikilinked, wikilinks } from './links';
 import { dropPluginBlocks, splitFrontmatter, stripBlockIds, stripComments, stripTags } from './strip';
@@ -75,8 +75,7 @@ export interface Prepared {
  * that aren't notes are.
  */
 function drawing(linked: Linked): boolean {
-	const frontmatter = linked.frontmatter;
-	return linked.path.toLowerCase().endsWith('.excalidraw.md') || (frontmatter !== null && typeof frontmatter === 'object' && 'excalidraw-plugin' in frontmatter);
+	return linked.path.toLowerCase().endsWith('.excalidraw.md') || 'excalidraw-plugin' in propertiesOf(linked.frontmatter);
 }
 
 /** The note an embed's linkpath puts in, with its text, or null when it puts in none. */
@@ -114,7 +113,6 @@ export function goesIn(vault: Vault, target: string): boolean {
  */
 export function prepare(text: string, vault: Vault, options: Options): Prepared {
 	const resolve = (linkpath: string) => (linkpath === '' ? null : vault.resolve(linkpath));
-	const propertyOf = (linkpath: string) => propertyKey(resolve(linkpath)?.frontmatter, options.keyProperty);
 
 	const { yaml, body } = splitFrontmatter(text);
 	const visible = stripComments(body);
@@ -129,8 +127,9 @@ export function prepare(text: string, vault: Vault, options: Options): Prepared 
 	const whole = vault.read ? embedNotes(visible, embedded, relink) : visible;
 	const prose = stripTags(dropPluginBlocks(stripBlockIds(wikilinked(whole))));
 	const linkOf = (linkpath: string): LinkKind => {
-		if (resolve(linkpath) === null) return null;
-		const key = propertyOf(linkpath);
+		const linked = resolve(linkpath);
+		if (linked === null) return null;
+		const key = propertyKey(linked.frontmatter, options.keyProperty);
 		return key === null ? { kind: 'note' } : { kind: 'paper', key };
 	};
 	const citationKeys: Record<string, string> = {};

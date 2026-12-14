@@ -1,6 +1,8 @@
 // How every plugin's pandoc run reads a note and cites, the check before it,
 // and what pandoc's errors and a style mean.
 
+import { propertiesOf } from './citations';
+
 /**
  * Whether a `.csl` style puts its citations in footnotes: its `class` is
  * `note` rather than `in-text`. `pandoc/after-citeproc.lua` reads a style the
@@ -73,7 +75,7 @@ export function styleTitle(csl: string): string | null {
  * setting, since the plugin API does not.
  */
 export function lineBreaks(app: unknown): boolean {
-	return !(app !== null && typeof app === 'object' && (app as Record<string, unknown>).strictLineBreaks === true);
+	return propertiesOf(app).strictLineBreaks !== true;
 }
 
 /** What every run reads a note with: the files and settings `readingArgs` builds pandoc's reading from. */
