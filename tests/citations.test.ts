@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyPropertyStatus, linkpathOf, lostCitations, propertiesOf, textOf, type LinkKind, nearKey, propertyKey, readLostReport } from '../src/core/citations';
+import { keyPropertyStatus, linkpathOf, lostCitations, lostDialog, propertiesOf, textOf, type LinkKind, nearKey, propertyKey, readLostReport } from '../src/core/citations';
 
 describe('linkpathOf', () => {
 	it('drops a heading or block reference', () => {
@@ -86,6 +86,53 @@ describe('nearKey', () => {
 	it('picks the first in order of two as near, whatever the order given', () => {
 		expect(nearKey('ab', ['ac', 'aa'])).toBe('aa');
 		expect(nearKey('ab', ['aa', 'ac'])).toBe('aa');
+	});
+});
+
+describe('lostDialog', () => {
+	const keys = ['marsh2024a', 'okafor2019'];
+	const exporting = { verb: 'Export', shows: 'export' };
+
+	it('says each link once, with the key it most likely was', () => {
+		expect(lostDialog({ papers: ['marsh2024'], unresolved: [] }, keys, 'library.bib', exporting)).toEqual({
+			title: "A link isn't in the bibliography",
+			count: 1,
+			sections: [
+				{
+					says: "This links to a paper that library.bib doesn't have, so it'll export as plain text instead of a citation:",
+					items: [[{ code: 'marsh2024' }, ' (did you mean ', { code: 'marsh2024a' }, '?)']],
+					why: "Usually Better BibTeX changed the key, or its auto-export hasn't run since you added the paper.",
+				},
+			],
+			button: 'Export anyway',
+		});
+	});
+
+	it('says more than one of a kind in the plural, in the words of what the plugin makes', () => {
+		const dialog = lostDialog({ papers: ['a', 'b'], unresolved: ['Heidegger', 'okafor2109'] }, keys, 'library.bib', { verb: 'Present', shows: 'show' });
+		expect(dialog?.title).toBe("4 links aren't in the bibliography");
+		expect(dialog?.sections.map((section) => section.says)).toEqual([
+			"These link to papers that library.bib doesn't have, so they'll show as plain text instead of citations:",
+			"These don't link to a note, and library.bib has no keys by their names either. They'll show as plain text:",
+		]);
+		expect(dialog?.sections[1]?.items).toEqual([[{ code: 'Heidegger' }], [{ code: 'okafor2109' }, ' (did you mean ', { code: 'okafor2019' }, '?)']]);
+		expect(dialog?.button).toBe('Present anyway');
+	});
+
+	it('says a link to no note in the singular, and why it happens', () => {
+		const dialog = lostDialog({ papers: [], unresolved: ['Heidegger'] }, keys, 'library.bib', exporting);
+		expect(dialog?.sections).toEqual([
+			{
+				says: "This doesn't link to a note, and library.bib has no key by its name either. It'll export as plain text:",
+				items: [[{ code: 'Heidegger' }]],
+				why: "A paper you cited by its key before Better BibTeX's auto-export added it ends up here. So does a link to a note you haven't written yet, when its name is one word.",
+			},
+		]);
+	});
+
+	it('asks nothing when none are lost, or there is no bibliography', () => {
+		expect(lostDialog({ papers: [], unresolved: [] }, keys, 'library.bib', exporting)).toBeNull();
+		expect(lostDialog({ papers: ['marsh2024'], unresolved: [] }, [], null, exporting)).toBeNull();
 	});
 });
 

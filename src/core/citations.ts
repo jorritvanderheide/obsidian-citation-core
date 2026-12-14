@@ -4,7 +4,8 @@
 // cite. A plugin runs it first, with a report (`checkArgs`), and sorts what
 // it reports here: links to papers whose key the bibliography lacks, and links
 // to no note whose name isn't a key either. Links to notes of your own are
-// words by design, and never listed.
+// words by design, and never listed. What the dialog that asks about the rest
+// says is here too, so it says the same in every plugin.
 
 /**
  * A wikilink target without its heading or block reference, or the `\` that
@@ -160,6 +161,76 @@ function edits(a: string, b: string, max: number): number {
 		previous = row;
 	}
 	return Math.min(previous[b.length] ?? max + 1, max + 1);
+}
+
+/** A piece of what a dialog says: words, or a key, which it shows as code. */
+export type Said = string | { code: string };
+
+/** One kind of lost link in the dialog: what is said before the list, the list, and why it happens. */
+export interface LostSection {
+	says: string;
+	/** Each link: its key, and the key it most likely was, when there's one. */
+	items: Said[][];
+	why: string;
+}
+
+/** What the dialog before a run says about the citations about to be lost. */
+export interface LostDialog {
+	title: string;
+	/** How many links are about to be lost. */
+	count: number;
+	sections: LostSection[];
+	/** The button that goes on anyway. */
+	button: string;
+}
+
+/**
+ * What the dialog before a run says about the citations it's about to lose,
+ * or null when there's nothing to ask about: none are lost, or there's no
+ * bibliography, and every link is meant as its words. Every lost link is
+ * asked about whenever there's a bibliography, so an empty one can't lose them
+ * all without a word. `keys` are those the check read, for the key each link
+ * most likely was (`nearKey`), since Better BibTeX changing one is the usual
+ * reason. `bibliography` is its name, `library.bib`, as the dialog says it.
+ * `verb` is what the command does, for the button, `Export`, and `shows` what
+ * a lost link does in what it makes: "it'll export as plain text".
+ */
+export function lostDialog(lost: Lost, keys: readonly string[], bibliography: string | null, words: { verb: string; shows: string }): LostDialog | null {
+	const count = lost.papers.length + lost.unresolved.length;
+	if (bibliography === null || count === 0) return null;
+	const { verb, shows } = words;
+	const items = (missing: string[]): Said[][] =>
+		missing.map((key) => {
+			const near = nearKey(key, keys);
+			return near === null ? [{ code: key }] : [{ code: key }, ' (did you mean ', { code: near }, '?)'];
+		});
+	const sections: LostSection[] = [];
+	if (lost.papers.length > 0) {
+		sections.push({
+			says:
+				lost.papers.length === 1
+					? `This links to a paper that ${bibliography} doesn't have, so it'll ${shows} as plain text instead of a citation:`
+					: `These link to papers that ${bibliography} doesn't have, so they'll ${shows} as plain text instead of citations:`,
+			items: items(lost.papers),
+			why: "Usually Better BibTeX changed the key, or its auto-export hasn't run since you added the paper.",
+		});
+	}
+	if (lost.unresolved.length > 0) {
+		sections.push({
+			says:
+				lost.unresolved.length === 1
+					? `This doesn't link to a note, and ${bibliography} has no key by its name either. It'll ${shows} as plain text:`
+					: `These don't link to a note, and ${bibliography} has no keys by their names either. They'll ${shows} as plain text:`,
+			items: items(lost.unresolved),
+			why: "A paper you cited by its key before Better BibTeX's auto-export added it ends up here. So does a link to a note you haven't written yet, when its name is one word.",
+		});
+	}
+	return {
+		title: count === 1 ? "A link isn't in the bibliography" : `${count} links aren't in the bibliography`,
+		count,
+		sections,
+		button: `${verb} anyway`,
+	};
 }
 
 /**

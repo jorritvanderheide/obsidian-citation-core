@@ -6,6 +6,13 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `lostDialog(lost, keys, bibliography, { verb, shows })` is what the dialog
+  before a run says about the citations it's about to lose: its title, a
+  section for each kind of lost link with each key and the key it most
+  likely was, and its button, or null when there's nothing to ask about. Due
+  Credit, In the Open and Take the Floor each wrote it for themselves, and
+  In the Open's had drifted: it had no singular, and said nothing under the
+  links to no note. A plugin still draws it in its own dialog.
 - `markdownLinks(text)` gives each Markdown link to a note with where it
   stands, its words and the note it links to, and `commentSpans(text)` each
   comment with where it stands, from one marker past the other. They are the
