@@ -10,6 +10,14 @@ describe('imageLinks', () => {
 	const files: Record<string, string> = { 'bed.png': '/vault/Attachments/bed.png', 'Garden/my bed.jpg': '/vault/Garden/my bed.jpg', '../Attachments/bed.png': '/vault/Attachments/bed.png' };
 	const resolve = (linkpath: string) => files[linkpath] ?? null;
 
+	// As obsidian.lua reads it: a scheme has two letters or more, so `C:` is a drive.
+	it('asks Obsidian about a path on a Windows drive, and leaves an address alone', () => {
+		const asked: string[] = [];
+		const ask = (linkpath: string) => (asked.push(linkpath), null);
+		expect(imageLinks('![](C:/x/b.png) ![](https://example.org/b.png)', ask)).toBe('![](C:/x/b.png) ![](https://example.org/b.png)');
+		expect(asked).toEqual(['C:/x/b.png']);
+	});
+
 	it('points a markdown image at the file Obsidian would show', () => {
 		expect(imageLinks('![A raised bed](bed.png)', resolve)).toBe('![A raised bed](</vault/Attachments/bed.png>)');
 		expect(imageLinks('![](../Attachments/bed.png)', resolve)).toBe('![](</vault/Attachments/bed.png>)');

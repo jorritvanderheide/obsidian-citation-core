@@ -223,8 +223,12 @@ function relinked(text: string, from: string, relink: (linkpath: string, from: s
 
 /** `![description](path "title")`, with the path in `<…>` or not. */
 export const MARKDOWN_IMAGE = /!\[((?:[^\]\\]|\\.)*)\]\(\s*(<[^>\n]*>|[^\s)]+)(\s+"[^"\n]*")?\s*\)/g;
-/** An address with a scheme, `https:` or `data:`, which is no file in the vault. */
-const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+/**
+ * An address with a scheme, `https:` or `data:`, which is no file in the vault.
+ * A scheme has two letters or more, so a Windows drive, `C:`, is none, by
+ * `obsidian.lua`'s own rule.
+ */
+export const SCHEME = /^[a-z][a-z0-9+.-]+:/i;
 
 /**
  * The file a markdown image's target names, with its `%20`s decoded, or null
