@@ -255,5 +255,11 @@ export async function runCheck(pandoc: Pick<Pandoc, 'run'>, args: string[], mark
 	if (report === null) {
 		throw new ExportError("The check for lost citations ran, but pandoc wrote no report, so it can't say which citations would be lost. This is a bug. Please open an issue.");
 	}
-	return readLostReport(report);
+	// A report in the wrong shape is a bug in the filter, said in its own words,
+	// and an `ExportError`, so a plugin shows it as written.
+	try {
+		return readLostReport(report);
+	} catch (error) {
+		throw new ExportError(error instanceof Error ? error.message : String(error));
+	}
 }

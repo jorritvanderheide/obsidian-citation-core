@@ -4,6 +4,17 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
+## Unreleased
+
+- `runCheck` throws an `ExportError` when the filter's report isn't in the shape
+  it should be, as it already did when there was no report. Before, it was a
+  plain `Error`, so a plugin had to recognise it by its words. The message is
+  the same.
+- `imageLinks` reads a path on a Windows drive, `![](C:/x/b.png)`, as a file
+  and asks the vault about it, as `obsidian.lua` and `unshown` already did.
+  Before, it took `C:` for a scheme and left the image as written. What an
+  export or a post gets is the same either way.
+
 ## 0.12.0
 
 - `withFiles` takes `{ fonts: false }` to leave Open Sans out of its folder.

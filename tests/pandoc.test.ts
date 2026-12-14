@@ -13,7 +13,7 @@ import { wikilinked } from '../src/core/links';
 import { footnotes } from '../src/core/structure';
 import { prepare, type Vault } from '../src/core/prepare';
 import { random } from './random';
-import { installedPandoc, installedVersion, pandocFor, runCheck, withFiles } from '../src/pandoc';
+import { ExportError, installedPandoc, installedVersion, pandocFor, runCheck, withFiles } from '../src/pandoc';
 
 function installed(program = 'pandoc'): boolean {
 	try {
@@ -674,6 +674,22 @@ describe.skipIf(!installed())('the check, as a plugin runs it', () => {
 	it('calls a check that wrote no report a bug', async () => {
 		const prepared = prepare('[[a]].\n', vault, { keyProperty: 'citekey', metadata: asTitle });
 		await expect(withFiles(prepared, {}, (files) => runCheck(pandoc, ['--to=json', `--output=${files.checked}`], prepared.markdown, files.checked))).rejects.toThrow('This is a bug.');
+	});
+});
+
+describe('runCheck', () => {
+	// So a plugin shows it as written, as it does the check's other bugs.
+	it('calls a report in the wrong shape a bug, as an ExportError', async () => {
+		const folder = mkdtempSync(join(tmpdir(), 'core-check-'));
+		const checked = join(folder, 'checked.json');
+		const wrongShape = { run: () => Promise.resolve(writeFileSync(checked, JSON.stringify({ meta: { 'citation-report': { t: 'MetaString', c: '[]' } } }))).then(() => '') };
+		try {
+			const check = runCheck(wrongShape, [], '', checked);
+			await expect(check).rejects.toBeInstanceOf(ExportError);
+			await expect(check).rejects.toThrow('This is a bug.');
+		} finally {
+			rmSync(folder, { recursive: true });
+		}
 	});
 });
 
