@@ -4,7 +4,7 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
-## Unreleased
+## 0.13.0
 
 - `toggleAuthor` and `withPage` read a label as the filter does: `-@a` leaves
   the author out and toggles to `@a`, and after a no-break space no name is
