@@ -88,4 +88,9 @@ describe('readingArgs and citingArgs', () => {
 		expect(citingArgs({ afterCiteproc: '/tmp/a.lua', csl: null })).toEqual(['--citeproc', '--lua-filter=/tmp/a.lua']);
 		expect(citingArgs({ afterCiteproc: '/tmp/a.lua', csl: '/s/apa.csl' })).toEqual(['--citeproc', '--lua-filter=/tmp/a.lua', '--csl=/s/apa.csl']);
 	});
+
+	// A reference list read off what citeproc wrote, before its paths are cleared.
+	it("runs a plugin's own filters between citeproc and clearing its paths", () => {
+		expect(citingArgs({ afterCiteproc: '/tmp/a.lua', csl: null, between: ['/tmp/refs.lua'] })).toEqual(['--citeproc', '--lua-filter=/tmp/refs.lua', '--lua-filter=/tmp/a.lua']);
+	});
 });

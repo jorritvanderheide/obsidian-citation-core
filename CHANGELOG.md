@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `citingArgs` takes `between`, a plugin's own filters to run after citeproc
+  and before the filter that clears its paths, so In the Open's reference list
+  can use it, and no plugin puts citeproc and its filters in order by hand.
 - `failureMessage(error, plugin)` is what a notice says when a command fails:
   an `ExportError` as written, and anything else as a bug, with what it was.
   In the Open and Take the Floor showed an unexpected error as it came, as

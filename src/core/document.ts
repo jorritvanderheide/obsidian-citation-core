@@ -161,8 +161,10 @@ export function checkArgs(run: Reading & { extra: string[]; output: string }): s
  * Pandoc's arguments for formatting the citations, after the reading and a
  * plugin's own arguments: citeproc, then the filter that clears the paths it
  * needed, which the Word writer would otherwise keep as properties, user name
- * and all, and the style.
+ * and all, and the style. `between` are a plugin's own filters that read what
+ * citeproc wrote before those paths are cleared, as In the Open's reference
+ * list does.
  */
-export function citingArgs(run: { afterCiteproc: string; csl: string | null }): string[] {
-	return ['--citeproc', `--lua-filter=${run.afterCiteproc}`, ...(run.csl ? [`--csl=${run.csl}`] : [])];
+export function citingArgs(run: { afterCiteproc: string; csl: string | null; between?: readonly string[] }): string[] {
+	return ['--citeproc', ...(run.between ?? []).map((filter) => `--lua-filter=${filter}`), `--lua-filter=${run.afterCiteproc}`, ...(run.csl ? [`--csl=${run.csl}`] : [])];
 }
