@@ -9,7 +9,8 @@ import { FOOTNOTE, LEADING_H1 } from './structure';
 import { wikilinked } from './links';
 
 export const IMAGE = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
-export const EMBED = /!\[\[([^\]|#^]+)(?:[#^][^\]|]*)?(?:\|([^\]]*))?\]\]/g;
+/** `![[target#subpath|label]]`: the target, the `#Heading` or `#^block` after it, and the label. */
+export const EMBED = /!\[\[([^\]|#^]+)([#^][^\]|]*)?(?:\|([^\]]*))?\]\]/g;
 const EMBED_LINE = new RegExp(`^[ \\t]*${EMBED.source}[ \\t]*(?:\\r?\\n|$)`, 'gm');
 
 export const isImage = (target: string) => IMAGE.test(linkpathOf(target.trim()));
@@ -31,7 +32,7 @@ export const isImage = (target: string) => IMAGE.test(linkpathOf(target.trim()))
 export function imageEmbeds(text: string, resolve: (linkpath: string) => string | null): string {
 	const lines = outsideCode(text, (prose) => prose.replace(EMBED_LINE, (line: string, target: string) => (isImage(target) ? line : '')), false);
 	return outsideCode(lines, (prose) =>
-		prose.replace(EMBED, (embed: string, target: string, label?: string) => {
+		prose.replace(EMBED, (embed: string, target: string, _subpath?: string, label?: string) => {
 			if (!isImage(target)) return '';
 			const linkpath = linkpathOf(target.trim());
 			const path = resolve(linkpath);
@@ -51,7 +52,6 @@ export interface EmbeddedNote {
 	text: string;
 }
 
-const NOTE_EMBED = /!\[\[([^\]|#^]+)([#^][^\]|]*)?(?:\|[^\]]*)?\]\]/g;
 // What a line opens with that an embed's text has to go on under: quotes, then
 // indentation and a list marker.
 const CONTAINERS = /^((?:[ \t]*>)*)([ \t]*(?:(?:[*+-]|\d{1,9}[.)])[ \t]+)?)/;
@@ -156,7 +156,7 @@ export function embedNotes(text: string, note: (linkpath: string) => EmbeddedNot
 				const startsLine = lineStart;
 				lineStart = segment.text.endsWith('\n');
 				if (segment.code) return segment.text;
-				return segment.text.replace(NOTE_EMBED, (match: string, target: string, subpath: string | undefined, offset: number, prose: string) => {
+				return segment.text.replace(EMBED, (match: string, target: string, subpath: string | undefined, _label: string | undefined, offset: number, prose: string) => {
 					if (isImage(target)) return match;
 					const lineFrom = prose.lastIndexOf('\n', offset - 1) + 1;
 					const before = lineFrom > 0 || startsLine ? prose.slice(lineFrom, offset) : null;

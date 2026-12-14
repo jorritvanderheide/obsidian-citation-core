@@ -72,7 +72,7 @@ export function unshown(text: string, post: 'markdown' | 'html', goesIn?: (targe
 				return;
 			}
 			if (post === 'markdown') for (const match of part.matchAll(HIGHLIGHT)) add('highlight', match[0]);
-			for (const [embed, target = '', label = ''] of part.matchAll(EMBED)) {
+			for (const [embed, target = '', , label = ''] of part.matchAll(EMBED)) {
 				if (!isImage(target) && !goesIn?.(target)) add('embed', embed);
 				else if (post === 'markdown' && WIDTH.test(`|${label}`)) add('width', embed);
 			}
