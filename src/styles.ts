@@ -3,6 +3,7 @@
 import { readdir, readFile } from 'fs/promises';
 import { join } from 'path';
 import { styleTitle } from './core/document';
+import { zoteroStyles } from './core/paths';
 
 /** One installed style: the name the citation style setting takes, and its title. */
 export interface Style {
@@ -16,7 +17,7 @@ export interface Style {
  * the setting still takes a path.
  */
 export async function installedStyles(home: string): Promise<Style[]> {
-	const folder = join(home, 'Zotero', 'styles');
+	const folder = zoteroStyles(home);
 	let files: string[];
 	try {
 		files = (await readdir(folder)).filter((file) => file.toLowerCase().endsWith('.csl'));

@@ -36,7 +36,12 @@ export function cslPath(value: string, styles: string): string {
  * keeps them elsewhere, and its styles are named by path (`missingStyle`).
  */
 export function stylePath(value: string, home: string): string {
-	return cslPath(expandHome(value, home), join(home, 'Zotero', 'styles'));
+	return cslPath(expandHome(value, home), zoteroStyles(home));
+}
+
+/** The styles folder in Zotero's own data folder, where it keeps the styles it installs. */
+export function zoteroStyles(home: string): string {
+	return join(home, 'Zotero', 'styles');
 }
 
 /**
