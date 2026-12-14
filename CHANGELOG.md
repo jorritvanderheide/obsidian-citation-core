@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `notBibFile(name, plugin, inSettings)` says a bibliography isn't a `.bib`
+  file, in the one sentence the three plugins each wrote for themselves, and
+  points at "it" from under the setting.
 - **Breaking:** `stylePath(value, vault, home)` takes the vault, and reads a
   path with a folder in it, `Styles/journal.csl`, from there, as
   `settingPath` reads one. Before, it passed such a path on as written, so

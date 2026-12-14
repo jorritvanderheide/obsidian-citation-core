@@ -1,6 +1,6 @@
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { isBibFile, settingPath, cslPath, stylePath, missingBibliography, missingStyle, expandHome, insideVault, withExtension, within, styleChoices, ANOTHER_STYLE } from '../src/core/paths';
+import { isBibFile, settingPath, cslPath, stylePath, missingBibliography, missingStyle, notBibFile, expandHome, insideVault, withExtension, within, styleChoices, ANOTHER_STYLE } from '../src/core/paths';
 
 describe('expandHome', () => {
 	it('reads ~\\ as the home folder, as Windows writes it', () => {
@@ -43,6 +43,17 @@ describe('stylePath', () => {
 	// Not from Obsidian's working folder, which pandoc would otherwise look in.
 	it('reads a path from the vault', () => {
 		expect(stylePath('Styles/journal.csl', '/vault', '/home/a')).toBe('/vault/Styles/journal.csl');
+	});
+});
+
+describe('notBibFile', () => {
+	it('names the setting, or points at it from under it', () => {
+		expect(notBibFile('refs.json', 'Due Credit')).toBe(
+			"Due Credit reads a .bib file, and refs.json isn't one, so no link would become a citation. Point Settings → Due Credit → Bibliography at Better BibTeX's .bib export.",
+		);
+		expect(notBibFile('refs.json', 'Take the Floor', true)).toBe(
+			"Take the Floor reads a .bib file, and refs.json isn't one, so no link would become a citation. Point it at Better BibTeX's .bib export.",
+		);
 	});
 });
 

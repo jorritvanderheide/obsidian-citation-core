@@ -55,6 +55,16 @@ export function isBibFile(path: string): boolean {
 	return /\.(bib|bibtex)$/i.test(path);
 }
 
+/**
+ * What to say when the bibliography isn't a `.bib` file. `plugin` is the
+ * plugin's name. A settings tab says it under the setting itself, so it points
+ * at "it" (`inSettings`); anywhere else it names the setting.
+ */
+export function notBibFile(name: string, plugin: string, inSettings = false): string {
+	const point = inSettings ? 'it' : `Settings → ${plugin} → Bibliography`;
+	return `${plugin} reads a .bib file, and ${name} isn't one, so no link would become a citation. Point ${point} at Better BibTeX's .bib export.`;
+}
+
 /** What to say when the bibliography a setting names isn't there. */
 export function missingBibliography(path: string, doing: 'export' | 'publish' | 'present'): string {
 	return `There's no bibliography at ${path}. Point the Bibliography setting at your Better BibTeX export, or clear it to ${doing} without citations.`;
