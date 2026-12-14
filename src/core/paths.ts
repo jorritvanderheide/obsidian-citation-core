@@ -31,12 +31,14 @@ export function cslPath(value: string, styles: string): string {
 }
 
 /**
- * Where the citation style a setting names is, a bare name looked up in the
- * styles folder of Zotero's own data folder. A Zotero whose data was moved
- * keeps them elsewhere, and its styles are named by path (`missingStyle`).
+ * Where the citation style a setting or a note names is: a bare name looked up
+ * in the styles folder of Zotero's own data folder, and a path from the vault,
+ * as `settingPath` reads one, so `Styles/journal.csl` works. A Zotero whose
+ * data was moved keeps its styles elsewhere, and they are named by path
+ * (`missingStyle`).
  */
-export function stylePath(value: string, home: string): string {
-	return cslPath(expandHome(value, home), zoteroStyles(home));
+export function stylePath(value: string, vault: string, home: string): string {
+	return /[/\\]/.test(value) ? settingPath(value, vault, home) : cslPath(value, zoteroStyles(home));
 }
 
 /** The styles folder in Zotero's own data folder, where it keeps the styles it installs. */

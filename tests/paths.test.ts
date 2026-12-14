@@ -35,8 +35,14 @@ describe('cslPath', () => {
 
 describe('stylePath', () => {
 	it("looks a bare name up in Zotero's styles, and takes a path from home as given", () => {
-		expect(stylePath('apa', '/home/a')).toBe('/home/a/Zotero/styles/apa.csl');
-		expect(stylePath('~/styles/mine.csl', '/home/a')).toBe('/home/a/styles/mine.csl');
+		expect(stylePath('apa', '/vault', '/home/a')).toBe('/home/a/Zotero/styles/apa.csl');
+		expect(stylePath('~/styles/mine.csl', '/vault', '/home/a')).toBe('/home/a/styles/mine.csl');
+		expect(stylePath('/styles/mine.csl', '/vault', '/home/a')).toBe('/styles/mine.csl');
+	});
+
+	// Not from Obsidian's working folder, which pandoc would otherwise look in.
+	it('reads a path from the vault', () => {
+		expect(stylePath('Styles/journal.csl', '/vault', '/home/a')).toBe('/vault/Styles/journal.csl');
 	});
 });
 
