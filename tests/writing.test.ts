@@ -152,6 +152,24 @@ describe('toggleAuthor', () => {
 		expect(withPage(linkAt('[[a.md|see a.md, p. 3]]', 2)!, '4')).toBe('[[a.md|see a, p. 4]]');
 	});
 
+	// Only where the filter would read the name: not inside another word, and a dot is a dot.
+	it('leaves .md alone where the label does not name it', () => {
+		expect(withPage(linkAt('[[a.md|x-a.md, p. 3]]', 2)!, '4')).toBe('[[a.md|x-a.md, p. 4]]');
+		expect(withPage(linkAt('[[a.b.md|see axb.md]]', 2)!, '4')).toBe('[[a.b.md|see axb.md, p. 4]]');
+	});
+
+	// The filter reads `-@a` as leaving the author out, and `@a` as naming them.
+	it('reads an @ against the name as the filter does', () => {
+		expect(toggled('[[a|-@a]]')).toBe('[[a|@a]]');
+		expect(toggled('[[a|@a]]')).toBe('[[a|-@a]]');
+		expect(toggled('[[a|see -@a, p. 4]]')).toBe('[[a|see @a, p. 4]]');
+	});
+
+	// Lua's %s is no no-break space, so the filter reads no name after one.
+	it('reads a no-break space as the filter does', () => {
+		expect(toggled('[[a|see\u00a0a, p. 4]]')).toBe('[[a|-a, p. 4]]');
+	});
+
 	it('keeps the page, and everything around the name', () => {
 		expect(toggled('[[a|a, p. 4]]')).toBe('[[a|-a, p. 4]]');
 		expect(toggled('[[a|-a, p. 4]]')).toBe('[[a|a, p. 4]]');

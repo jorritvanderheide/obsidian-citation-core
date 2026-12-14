@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `toggleAuthor` and `withPage` read a label as the filter does: `-@a` leaves
+  the author out and toggles to `@a`, and after a no-break space no name is
+  read, as in the filter. Before, Toggle author in citation did nothing to
+  `-@a`, and could leave the author out of `see a` only in the note.
 - What every run reads from Obsidian before pandoc, which each plugin wrote
   for itself, is in `src/vault.ts`: `noteText(app, file)`, the note from an
   editor it's open in, or from its file; `hardLineBreaks(app)`, from the

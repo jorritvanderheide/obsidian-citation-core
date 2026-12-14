@@ -48,6 +48,7 @@ describe('stylePath', () => {
 	// So a message about it names what was set.
 	it('leaves a web address as written', () => {
 		expect(stylePath('https://www.zotero.org/styles/apa', '/vault', '/home/a')).toBe('https://www.zotero.org/styles/apa');
+		expect(stylePath('file:///styles/apa.csl', '/vault', '/home/a')).toBe('file:///styles/apa.csl');
 	});
 });
 

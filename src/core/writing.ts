@@ -109,20 +109,27 @@ export function linkName(link: LinkSpan): string {
  */
 function withoutMd(label: string, name: string): string {
 	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	return label.replace(new RegExp(`(^|[\\s-])${escaped}\\.[mM][dD](?=$|[\\s,;])`, 'g'), (_: string, before: string) => `${before}${name}`);
+	const written = new RegExp(`(^|[ \\t\\n\\v\\f\\r])(-?@?)${escaped}\\.[mM][dD](?=$|[ \\t\\n\\v\\f\\r,;])`, 'g');
+	return label.replace(written, (_: string, space: string, marks: string) => `${space}${marks}${name}`);
 }
+
+/** A space as the filter's Lua reads one, `%s`: not a no-break space, which JavaScript's `\s` takes. */
+const SPACE = /[ \t\n\v\f\r]/;
 
 /**
  * Where a label repeats the name as a word, the way the filter's `spelled`
- * finds it: the index just past it, or -1. A `-` against the name, which
- * leaves the author out, still counts as the name standing alone.
+ * finds it: the index just past it, or -1. An `@` against the name, pandoc's
+ * habit, and a `-` before that, which leaves the author out, still count as
+ * the name standing alone.
  */
 function pastName(label: string, name: string): number {
 	for (let at = label.indexOf(name); at !== -1; at = label.indexOf(name, at + 1)) {
 		const end = at + name.length;
-		const start = label[at - 1] === '-' ? at - 1 : at;
-		const before = start === 0 || /\s/.test(label[start - 1] ?? '');
-		const after = end === label.length || /[\s,;]/.test(label[end] ?? '');
+		let start = at;
+		if (label[start - 1] === '@') start--;
+		if (label[start - 1] === '-') start--;
+		const before = start === 0 || SPACE.test(label[start - 1] ?? '');
+		const after = end === label.length || SPACE.test(label[end] ?? '') || label[end] === ',' || label[end] === ';';
 		if (before && after) return end;
 	}
 	return -1;
@@ -181,8 +188,10 @@ export function toggleAuthor(link: LinkSpan): string {
 		const page = comma !== -1 && isLocator(label.slice(comma + 1)) ? label.slice(comma) : '';
 		label = `-${name}${page}`;
 	} else {
-		const start = end - name.length;
-		label = label[start - 1] === '-' ? label.slice(0, start - 1) + label.slice(start) : `${label.slice(0, start)}-${label.slice(start)}`;
+		// The `-` goes before an `@`, as in `-@a`, which is where the filter reads it.
+		let mark = end - name.length;
+		if (label[mark - 1] === '@') mark--;
+		label = label[mark - 1] === '-' ? label.slice(0, mark - 1) + label.slice(mark) : `${label.slice(0, mark)}-${label.slice(mark)}`;
 	}
 	return label === name ? `[[${target}]]` : `[[${target}|${label}]]`;
 }
