@@ -15,7 +15,7 @@ it into its own `main.js` and connects it to Obsidian.
 | --- | --- |
 | `src/core/` | Every decision. Pure: no Obsidian imports except type-only ones, no filesystem. Every file has a test named after it. |
 | `src/pandoc.ts` | Running the pandoc you installed, and writing its files to a temporary folder. |
-| `src/vault.ts` | What the core asks of the vault, answered from Obsidian (`obsidianVault`): where a link goes, an embedded note's text, a note's properties. |
+| `src/vault.ts` | What the core asks of the vault, answered from Obsidian (`obsidianVault`): where a link goes, an embedded note's text, a note's properties. And what a run reads before pandoc: the note as the editor has it, the vault's line breaks, where its images are, and the bibliography's keys. |
 | `src/styles.ts` | The citation styles Zotero has installed, by title, for a settings tab to offer. |
 | `src/index.ts` | Everything a plugin imports. |
 | `src/modules.d.ts` | The declarations of the `.lua` and `.ttf` imports, which a plugin copies. |

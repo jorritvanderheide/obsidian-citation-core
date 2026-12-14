@@ -26,7 +26,7 @@ export { ExportError, failureMessage, isFile, pandocFor, runCheck, withFiles, ty
 export { findOnPath } from './core/installed';
 export { insideVault, isBibFile, missingBibliography, missingStyle, notBibFile, settingPath, ANOTHER_STYLE, styleChoices, stylePath, withExtension } from './core/paths';
 export { installedStyles, type Style } from './styles';
-export { obsidianVault, type VaultApp } from './vault';
+export { bibliographyKeys, hardLineBreaks, noteText, obsidianVault, resourcePath, type NoteApp, type VaultApp } from './vault';
 
 // What a settings tab says about what it found.
 export { bibliographyStatus, keyPropertyStatus, pandocStatus, styleStatus } from './core/status';

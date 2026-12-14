@@ -6,6 +6,14 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- What every run reads from Obsidian before pandoc, which each plugin wrote
+  for itself, is in `src/vault.ts`: `noteText(app, file)`, the note from an
+  editor it's open in, or from its file; `hardLineBreaks(app)`, from the
+  vault's `app.json`; `resourcePath(adapter, file)`, the vault and then the
+  note's folder; and `bibliographyKeys(paths, plugin)`, every key for the
+  filter, with the sentence the three plugins say when a file can't be read.
+  `noteText` takes an editor the note is open in anywhere, where the plugins
+  took only the active one.
 - `pandocStatus`, `bibliographyStatus` and `styleStatus` are what a settings
   tab says under Pandoc, Bibliography and Citation style about what it found:
   pandoc and its version, how many works the bibliography holds or what's
