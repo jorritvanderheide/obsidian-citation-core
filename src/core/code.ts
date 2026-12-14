@@ -39,7 +39,6 @@ const HTML_BLOCKS: [RegExp, RegExp | null][] = [
 // blocks, and still breaks a span in an HTML block, as it did then.
 const BLOCK_START = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|[-*+][ \t]|\d{1,9}[.)][ \t]|\|)/;
 
-/** A line with each tab as the spaces up to the next multiple of four, as CommonMark counts columns. */
 /**
  * For each place in a line, whether the line from there on is a thematic
  * break: three or more of one of `*`, `_` or `-`, with only spaces or tabs
@@ -67,6 +66,7 @@ function thematicBreaks(line: string): boolean[] {
 	return out;
 }
 
+/** A line with each tab as the spaces up to the next multiple of four, as CommonMark counts columns. */
 function columns(line: string): string {
 	let out = '';
 	for (const char of line) out += char === '\t' ? ' '.repeat(4 - (out.length % 4)) : char;
@@ -344,7 +344,6 @@ export function outsideCode(text: string, change: (prose: string) => string, inl
 		.map((segment) => (segment.code ? segment.text : change(segment.text)))
 		.join('');
 }
-
 
 /** Not after an odd run of backslashes, which escapes what follows. */
 const UNESCAPED = String.raw`(?<!(?<!\\)(?:\\\\)*\\)`;

@@ -86,7 +86,7 @@ const MAC_FOLDERS = ['/usr/local/bin', '/opt/homebrew/bin', '/Library/TeX/texbin
  * runs, like xelatex, and the programs that one runs, are found in the same
  * folders when pandoc gets these as its PATH (`searchPath`).
  */
-export function programFolders(env: Record<string, string | undefined>, path: PlatformPath, platform = ''): string[] {
+function programFolders(env: Record<string, string | undefined>, path: PlatformPath, platform = ''): string[] {
 	const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter((dir) => dir !== '');
 	if (platform === 'darwin') dirs.push(...MAC_FOLDERS.filter((dir) => !dirs.includes(dir)));
 	return dirs;

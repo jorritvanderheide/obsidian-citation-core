@@ -59,7 +59,7 @@ export function footnotes(text: string): string {
 	);
 }
 
-export const LEADING_H1 =/^(?:[ \t]*\r?\n)*# +(.+?)(?:[ \t]+#+)?[ \t]*(?:\r?\n|$)/;
+export const LEADING_H1 = /^(?:[ \t]*\r?\n)*# +(.+?)(?:[ \t]+#+)?[ \t]*(?:\r?\n|$)/;
 
 /**
  * The title the note opens with, and the note under it with its headings
