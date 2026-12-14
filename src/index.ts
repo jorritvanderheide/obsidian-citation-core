@@ -15,7 +15,7 @@ export { lineBreaks, noteStyle } from './core/document';
 
 // What cites, and the check before a run; how every run reads a note and formats its citations.
 export { checkArgs, citingArgs, readingArgs, type Reading } from './core/document';
-export { keyPropertyStatus, lostCitations, lostDialog, nearKey, propertyKey, type LinkKind, type Lost, type LostDialog, type LostReport, type LostSection, type Said } from './core/citations';
+export { lostCitations, lostDialog, nearKey, propertyKey, type LinkKind, type Lost, type LostDialog, type LostReport, type LostSection, type Said } from './core/citations';
 
 // Writing a citation, and the works to pick one from.
 export { citationLink, citeQuery, linkAt, linkName, toggleAuthor, withPage, type CiteQuery, type LinkSpan } from './core/writing';
@@ -27,3 +27,6 @@ export { findOnPath } from './core/installed';
 export { insideVault, isBibFile, missingBibliography, missingStyle, notBibFile, settingPath, ANOTHER_STYLE, styleChoices, stylePath, withExtension } from './core/paths';
 export { installedStyles, type Style } from './styles';
 export { obsidianVault, type VaultApp } from './vault';
+
+// What a settings tab says about what it found.
+export { bibliographyStatus, keyPropertyStatus, pandocStatus, styleStatus } from './core/status';

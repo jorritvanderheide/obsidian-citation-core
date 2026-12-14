@@ -6,6 +6,16 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `pandocStatus`, `bibliographyStatus` and `styleStatus` are what a settings
+  tab says under Pandoc, Bibliography and Citation style about what it found:
+  pandoc and its version, how many works the bibliography holds or what's
+  wrong with it, and a style that isn't there, or that Zotero has none. The
+  three plugins each wrote these sentences for themselves. Under
+  Bibliography, a file that isn't a `.bib` points at "it", as In the Open and
+  Take the Floor said; Due Credit named the whole setting.
+- **Breaking:** `keyPropertyStatus` is in the same shape: the line to add to
+  the setting's description, with its space, or empty when a note has the
+  property or the setting is empty. Before, it was the sentence or null.
 - `lostDialog(lost, keys, bibliography, { verb, shows })` is what the dialog
   before a run says about the citations it's about to lose: its title, a
   section for each kind of lost link with each key and the key it most

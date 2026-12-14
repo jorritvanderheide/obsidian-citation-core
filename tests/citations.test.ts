@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyPropertyStatus, linkpathOf, lostCitations, lostDialog, propertiesOf, textOf, type LinkKind, nearKey, propertyKey, readLostReport } from '../src/core/citations';
+import { linkpathOf, lostCitations, lostDialog, propertiesOf, textOf, type LinkKind, nearKey, propertyKey, readLostReport } from '../src/core/citations';
 
 describe('linkpathOf', () => {
 	it('drops a heading or block reference', () => {
@@ -57,15 +57,6 @@ describe('lostCitations', () => {
 
 	it('never lists a note of your own, a link within the note, or a note not written yet whose name has a space', () => {
 		expect(lostCitations(lost(['My idea', 'My idea'], ['', 'x'], ['Situated knowledge', 'Situated knowledge']), linked)).toEqual({ papers: [], unresolved: [] });
-	});
-});
-
-describe('settings that must agree with the vault', () => {
-	it('says when no note has the key property, which only notes named for their key can do without', () => {
-		expect(keyPropertyStatus([{ citekey: 'marsh2024' }, undefined], 'citekey')).toBeNull();
-		expect(keyPropertyStatus([{ title: 'Care' }, undefined, { citekey: '  ' }], 'citekey')).toBe(
-			"No note in your vault has a citekey property, so a link to a paper note only becomes a citation when the note is named for its key, and a key Better BibTeX changes isn't caught by the check for lost citations.",
-		);
 	});
 });
 

@@ -232,14 +232,3 @@ export function lostDialog(lost: Lost, keys: readonly string[], bibliography: st
 		button: `${verb} anyway`,
 	};
 }
-
-/**
- * What to say under the citation key property setting when no note in the
- * vault has that property, or null when one does. Without it a link to a
- * paper note cites only by the note's name, so the setting is likely to be
- * misspelled, or the notes from somewhere that writes a property of its own.
- */
-export function keyPropertyStatus(frontmatters: readonly unknown[], property: string): string | null {
-	if (frontmatters.some((frontmatter) => propertyKey(frontmatter, property) !== null)) return null;
-	return `No note in your vault has a ${property} property, so a link to a paper note only becomes a citation when the note is named for its key, and a key Better BibTeX changes isn't caught by the check for lost citations.`;
-}
