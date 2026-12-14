@@ -139,7 +139,7 @@ report in the metadata of pandoc's JSON output (`citation-report`,
 it read it as, and every key in the bibliographies. The vault's side, each
 linked note's citation key, goes in the metadata file (`withCitationKeys`),
 and so does every key in the bibliographies, which the plugin reads with
-`bibEntries`. None of it is a file the filter opens: Lua opens files by
+`bibliographyKeys`. None of it is a file the filter opens: Lua opens files by
 bytes, which can miss a file under a user folder like Jörg's on Windows. The
 filter reads a bibliography itself only when it isn't given the keys, as in a
 run by hand.
@@ -153,8 +153,10 @@ reports, so one the scan before pandoc read otherwise is still listed:
 - **A note of your own** is never listed. It's words by design.
 
 `nearKey` then finds, among the report's keys, the one a missing key most
-likely was. The filter is the only place that decides what cites, so a
-`--bibliography` in someone's Pandoc arguments counts without any code here.
+likely was, and `lostDialog` says it all as the dialog before a run shows
+it, with the plugin's own verb. The filter is the only place that decides what
+cites, so a `--bibliography` in someone's Pandoc arguments counts without any
+code here.
 
 ## What's each plugin's own
 
@@ -169,6 +171,9 @@ Open's posts and Take the Floor's slides. A plugin passes in what differs:
   where it is.
 - **Its own files** (`withFiles`' `own`): a template, or a filter of its own,
   written next to the shared ones for each run.
+- **Its own filters after citeproc** (`citingArgs`' `between`), which read
+  what citeproc wrote before `after-citeproc.lua` clears its paths, as In the
+  Open's reference list does.
 
 Two pieces only In the Open calls stay here, because they read a note by these
 same rules: `unshown`, what a post shows otherwise than Obsidian does, and

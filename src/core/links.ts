@@ -47,6 +47,9 @@ function noteTarget(words: string, written: string): string | null {
 	const bare = written.startsWith('<') ? written.slice(1, -1) : written;
 	const hash = bare.indexOf('#');
 	const rawPath = hash === -1 ? bare : bare.slice(0, hash);
+	// An address with a scheme is one a reader can follow, by the filter's own
+	// `reachable`, where one letter is a scheme too: a link to `C:/notes/a.md`
+	// stays a link. An image is read by `obsidian.lua`'s rule instead (`SCHEME`).
 	if (words.includes('![') || /^[a-z][\w+.-]*:/i.test(rawPath) || rawPath === '' || rawPath.endsWith('/')) return null;
 	// A file with an extension other than .md is no note.
 	const name = rawPath.slice(rawPath.lastIndexOf('/') + 1);
