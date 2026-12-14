@@ -54,8 +54,8 @@ export function byline(entry: Entry): string {
 	return [who, entry.year].filter(Boolean).join(' ');
 }
 
-/** Where the entry that starts at `from` ends: its closing delimiter, outside any braces. */
-function closing(text: string, from: number, close: '}' | ')'): number {
+/** Where what starts at `from` ends: its closing delimiter, outside any braces, or the end of `text`. */
+function closing(text: string, from: number, close: '}' | ')' | '"'): number {
 	let depth = 0;
 	for (let i = from; i < text.length; i++) {
 		const c = text[i];
@@ -97,15 +97,8 @@ function readFields(body: string): Map<string, string> {
 function readValue(body: string, from: number): [string, number] {
 	const open = body[from];
 	if (open === '{' || open === '"') {
-		let depth = 0;
-		for (let i = from + 1; i < body.length; i++) {
-			const c = body[i];
-			if (c === '\\') i++;
-			else if (c === '{') depth++;
-			else if (c === '}' && depth > 0) depth--;
-			else if (depth === 0 && c === (open === '{' ? '}' : '"')) return [body.slice(from + 1, i), i + 1];
-		}
-		return [body.slice(from + 1), body.length];
+		const end = closing(body, from + 1, open === '{' ? '}' : '"');
+		return [body.slice(from + 1, end), Math.min(end + 1, body.length)];
 	}
 	const word = /[^,\s#}]*/y;
 	word.lastIndex = from;
