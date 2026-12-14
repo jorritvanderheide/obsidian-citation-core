@@ -89,9 +89,12 @@ export function linkAt(line: string, ch: number): LinkSpan | null {
 	return null;
 }
 
+/** A link's target without its heading, `a` for `[[a#Methods]]`. */
+const noteOf = (link: LinkSpan) => link.target.replace(/#.*$/, '').trim();
+
 /** The name a link cites by: its target without a folder or a heading. */
 export function linkName(link: LinkSpan): string {
-	const target = link.target.replace(/#.*$/, '').trim();
+	const target = noteOf(link);
 	return target.split('/').pop() ?? target;
 }
 
@@ -122,7 +125,7 @@ function pastName(label: string, name: string): number {
  * `#` goes, because a citation with a page is not a link to a section.
  */
 export function withPage(link: LinkSpan, typed: string): string {
-	const target = link.target.replace(/#.*$/, '').trim();
+	const target = noteOf(link);
 	const name = linkName(link);
 	const label = link.label ?? name;
 	const at = typedLocator(typed);
@@ -153,7 +156,7 @@ export function withPage(link: LinkSpan, typed: string): string {
  * nothing else in the label, the link is just `[[a]]`.
  */
 export function toggleAuthor(link: LinkSpan): string {
-	const target = link.target.replace(/#.*$/, '').trim();
+	const target = noteOf(link);
 	const name = linkName(link);
 	const heading = /#(.*)$/.exec(link.target)?.[1]?.trim() ?? '';
 	let label = link.label ?? (isLocator(heading) ? `${name}, ${heading}` : name);
