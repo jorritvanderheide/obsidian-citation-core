@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bibEntries, byline } from '../src/core/bibliography';
+import { bibEntries } from '../src/core/bibliography';
 
 // As Better BibTeX exports them: biblatex, Unicode as it is.
 const BIB = `\uFEFF@comment{jabref-meta: x}
@@ -56,17 +56,5 @@ describe('bibEntries', () => {
 
 	it('reads an entry without names or a year', () => {
 		expect(bibEntries('@misc{bare,\n  title = {Bare}\n}')).toEqual([{ key: 'bare', names: [], more: false, year: '', title: 'Bare' }]);
-	});
-});
-
-describe('byline', () => {
-	const entry = (names: string[], more = false) => ({ key: 'k', names, more, year: '2024', title: '' });
-
-	it('says who and when, as a citation would', () => {
-		expect(byline(entry(['Marsh']))).toBe('Marsh 2024');
-		expect(byline(entry(['Marsh', 'Lee']))).toBe('Marsh and Lee 2024');
-		expect(byline(entry(['Marsh', 'Lee', 'Okafor']))).toBe('Marsh et al. 2024');
-		expect(byline(entry(['Marsh', 'Lee'], true))).toBe('Marsh et al. 2024');
-		expect(byline({ key: 'k', names: [], more: false, year: '', title: '' })).toBe('');
 	});
 });

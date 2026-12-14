@@ -6,6 +6,9 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- **Breaking:** `byline` is no longer exported. Only Due Credit shows a
+  work's authors and year, in Insert citation, and it keeps that rule in its
+  own `src/core/`.
 - `citingArgs` takes `between`, a plugin's own filters to run after citeproc
   and before the filter that clears its paths, so In the Open's reference list
   can use it, and no plugin puts citeproc and its filters in order by hand.

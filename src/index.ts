@@ -19,7 +19,7 @@ export { keyPropertyStatus, lostCitations, nearKey, propertyKey, type LinkKind, 
 
 // Writing a citation, and the works to pick one from.
 export { citationLink, citeQuery, linkAt, linkName, toggleAuthor, withPage, type CiteQuery, type LinkSpan } from './core/writing';
-export { bibEntries, byline, type Entry } from './core/bibliography';
+export { bibEntries, type Entry } from './core/bibliography';
 
 // Running pandoc, and the files it needs.
 export { ExportError, failureMessage, isFile, pandocFor, runCheck, withFiles, type CoreFiles, type Pandoc } from './pandoc';

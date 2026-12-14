@@ -46,14 +46,6 @@ export function bibEntries(bib: string): Entry[] {
 	return entries;
 }
 
-/** Who and when, as a citation would say it: "Marsh 2024", "Marsh and Lee 2024", "Marsh et al. 2024". */
-export function byline(entry: Entry): string {
-	const [first, second] = entry.names;
-	const who =
-		first === undefined ? '' : entry.more || entry.names.length > 2 ? `${first} et al.` : second === undefined ? first : `${first} and ${second}`;
-	return [who, entry.year].filter(Boolean).join(' ');
-}
-
 /** Where what starts at `from` ends: its closing delimiter, outside any braces, or the end of `text`. */
 function closing(text: string, from: number, close: '}' | ')' | '"'): number {
 	let depth = 0;
