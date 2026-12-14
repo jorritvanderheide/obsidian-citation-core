@@ -38,8 +38,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
   for a plugin that has to keep every place in the note: Due Credit showed
   citations in the note with its own copies of both.
 - **Breaking:** `byline` is no longer exported. Only Due Credit shows a
-  work's authors and year, in Insert citation, and it keeps that rule in its
-  own `src/core/`.
+  work's authors and year, in Insert citation and in a citation shown as it
+  reads, and it keeps that rule in its own `src/core/`.
 - `citingArgs` takes `between`, a plugin's own filters to run after citeproc
   and before the filter that clears its paths, so In the Open's reference list
   can use it, and no plugin puts citeproc and its filters in order by hand.
@@ -59,7 +59,8 @@ Each version is a tag, and a plugin pins only a tagged commit.
 - `linkName`, and so `withPage` and `toggleAuthor`, name a link typed with
   `.md`, `[[marsh2024.md]]`, without it, as `citationLink` already did. Before,
   Toggle author in citation wrote `-marsh2024.md`, which the filter doesn't
-  read as leaving the author out, so the export still named them.
+  read as leaving the author out, so the export still named them. A label it
+  wrote that way, `-marsh2024.md`, reads as the name, so it toggles back.
 - `runCheck` throws an `ExportError` when the filter's report isn't in the shape
   it should be, as it already did when there was no report. Before, it was a
   plain `Error`, so a plugin had to recognise it by its words. The message is

@@ -146,6 +146,12 @@ describe('toggleAuthor', () => {
 		expect(toggled('[[a.md|-a]]')).toBe('[[a.md]]');
 	});
 
+	// As an older version wrote it, which the filter didn't read as leaving the author out.
+	it('reads a label that names it with .md as naming it', () => {
+		expect(toggled('[[a.md|-a.md]]')).toBe('[[a.md]]');
+		expect(withPage(linkAt('[[a.md|see a.md, p. 3]]', 2)!, '4')).toBe('[[a.md|see a, p. 4]]');
+	});
+
 	it('keeps the page, and everything around the name', () => {
 		expect(toggled('[[a|a, p. 4]]')).toBe('[[a|-a, p. 4]]');
 		expect(toggled('[[a|-a, p. 4]]')).toBe('[[a|a, p. 4]]');

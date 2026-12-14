@@ -103,6 +103,16 @@ export function linkName(link: LinkSpan): string {
 }
 
 /**
+ * A label with the name written as `name.md`, as Toggle author wrote it for a
+ * link typed with `.md` before 0.13.0, with the name as the filter reads it:
+ * `-marsh2024.md` becomes `-marsh2024`, so it toggles back and keeps its words.
+ */
+function withoutMd(label: string, name: string): string {
+	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	return label.replace(new RegExp(`(^|[\\s-])${escaped}\\.[mM][dD](?=$|[\\s,;])`, 'g'), (_: string, before: string) => `${before}${name}`);
+}
+
+/**
  * Where a label repeats the name as a word, the way the filter's `spelled`
  * finds it: the index just past it, or -1. A `-` against the name, which
  * leaves the author out, still counts as the name standing alone.
@@ -131,7 +141,7 @@ function pastName(label: string, name: string): number {
 export function withPage(link: LinkSpan, typed: string): string {
 	const target = noteOf(link);
 	const name = linkName(link);
-	const label = link.label ?? name;
+	const label = withoutMd(link.label ?? name, name);
 	const at = typedLocator(typed);
 
 	const end = pastName(label, name);
@@ -163,7 +173,7 @@ export function toggleAuthor(link: LinkSpan): string {
 	const target = noteOf(link);
 	const name = linkName(link);
 	const heading = /#(.*)$/.exec(link.target)?.[1]?.trim() ?? '';
-	let label = link.label ?? (isLocator(heading) ? `${name}, ${heading}` : name);
+	let label = withoutMd(link.label ?? (isLocator(heading) ? `${name}, ${heading}` : name), name);
 
 	const end = pastName(label, name);
 	if (end === -1) {
