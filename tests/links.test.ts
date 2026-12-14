@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkPosts, wikilinked, wikilinks } from '../src/core/links';
+import { linkPosts, markdownLinks, wikilinked, wikilinks } from '../src/core/links';
 
 describe('wikilinks', () => {
 	it('lists each link with the words it shows, without embeds or code', () => {
@@ -99,5 +99,20 @@ describe('wikilinks, with a bracket in the alias', () => {
 			{ target: 'k', words: 'a [b] c' },
 			{ target: 'k2', words: 'x]y' },
 		]);
+	});
+});
+
+describe('markdownLinks', () => {
+	it('gives each link to a note with where it stands, its words and the note', () => {
+		const text = 'See [Smith](smith-2017.md), [](Literature/Lee%202020#Claim) and [site](https://example.org).';
+		expect(markdownLinks(text)).toEqual([
+			{ from: 4, to: 26, words: 'Smith', target: 'smith-2017' },
+			{ from: 28, to: 59, words: '', target: 'Literature/Lee 2020#Claim' },
+		]);
+		expect(text.slice(4, 26)).toBe('[Smith](smith-2017.md)');
+	});
+
+	it('reads the text as given, code and all', () => {
+		expect(markdownLinks('`[x](y.md)`')).toEqual([{ from: 1, to: 10, words: 'x', target: 'y' }]);
 	});
 });

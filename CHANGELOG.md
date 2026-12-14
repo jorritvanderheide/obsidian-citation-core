@@ -6,6 +6,12 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `markdownLinks(text)` gives each Markdown link to a note with where it
+  stands, its words and the note it links to, and `commentSpans(text)` each
+  comment with where it stands, from one marker past the other. They are the
+  rules `wikilinked` and `splitComments` read by, which are now built on them,
+  for a plugin that has to keep every place in the note: Due Credit showed
+  citations in the note with its own copies of both.
 - **Breaking:** `byline` is no longer exported. Only Due Credit shows a
   work's authors and year, in Insert citation, and it keeps that rule in its
   own `src/core/`.

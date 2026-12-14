@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropPluginBlocks, splitComments, splitFrontmatter, stripBlockIds, stripComments, stripTags } from '../src/core/strip';
+import { commentSpans, dropPluginBlocks, splitComments, splitFrontmatter, stripBlockIds, stripComments, stripTags } from '../src/core/strip';
 
 describe('splitFrontmatter', () => {
 	it('splits the block off the top', () => {
@@ -133,5 +133,21 @@ describe('splitComments', () => {
 
 	it('keeps code inside a comment as its words, and code outside as text', () => {
 		expect(splitComments('`%%a%%` %%b `c` d%%')).toEqual({ visible: '`%%a%%` ', comments: [{ at: 8, text: 'b `c` d' }] });
+	});
+});
+
+describe('commentSpans', () => {
+	it('gives each comment from its opening marker past its closing one, and its words', () => {
+		const text = 'One %%say\nthis%% two <!-- mine --> %%open';
+		expect(commentSpans(text)).toEqual([
+			{ from: 4, to: 16, html: false, words: 'say\nthis' },
+			{ from: 21, to: 34, html: true, words: ' mine ' },
+			{ from: 35, to: 41, html: false, words: 'open' },
+		]);
+		expect(text.slice(21, 34)).toBe('<!-- mine -->');
+	});
+
+	it('reads past code inside a comment, and no marker in code', () => {
+		expect(commentSpans('`%%a%%` %%b `c%%` d%%')).toEqual([{ from: 8, to: 21, html: false, words: 'b `c%%` d' }]);
 	});
 });

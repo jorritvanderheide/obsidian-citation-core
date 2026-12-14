@@ -40,48 +40,64 @@ export interface NoteComment {
  * `%%comments%%`. An HTML comment is never kept, here or anywhere.
  */
 export function splitComments(text: string): { visible: string; comments: NoteComment[] } {
-	// What closes the comment we are in, or null outside one.
-	let closer: string | null = null;
 	let visible = '';
-	let words = '';
+	let last = 0;
 	const comments: NoteComment[] = [];
-	const finish = () => {
-		if (closer === '%%') comments.push({ at: visible.length, text: words });
-		closer = null;
-		words = '';
-	};
+	for (const span of commentSpans(text)) {
+		visible += text.slice(last, span.from);
+		if (!span.html) comments.push({ at: visible.length, text: span.words });
+		last = span.to;
+	}
+	return { visible: visible + text.slice(last), comments };
+}
+
+/** A comment, and where it stands in the note: from its opening marker to just past its closing one. */
+export interface CommentSpan {
+	from: number;
+	to: number;
+	/** Whether it is an `<!-- HTML comment -->`, rather than a `%%comment%%`. */
+	html: boolean;
+	/** What is between its markers. */
+	words: string;
+}
+
+/**
+ * Every comment in the note, in order, as `stripComments` reads them, with
+ * where each stands, for a plugin that keeps every place in the note where it
+ * is. A comment runs across lines and past code, only its own kind of marker
+ * closes it, and one left open runs to the end of the note.
+ */
+export function commentSpans(text: string): CommentSpan[] {
+	const spans: CommentSpan[] = [];
+	// The comment we are in, or null outside one: where it starts, and where its words do.
+	let open: { from: number; words: number; html: boolean } | null = null;
+	let offset = 0;
 	for (const segment of segments(text)) {
-		if (segment.code) {
-			if (closer === null) visible += segment.text;
-			else words += segment.text;
-			continue;
-		}
-		let rest = segment.text;
-		while (rest !== '') {
-			if (closer === null) {
-				const open = COMMENT.exec(rest);
-				if (!open) {
-					visible += rest;
-					break;
-				}
-				visible += rest.slice(0, open.index);
-				closer = open[0] === '%%' ? '%%' : '-->';
-				rest = rest.slice(open.index + open[0].length);
+		const start = offset;
+		offset += segment.text.length;
+		// A marker in code is only characters.
+		if (segment.code) continue;
+		let rest = 0;
+		for (;;) {
+			if (open === null) {
+				const found = COMMENT.exec(segment.text.slice(rest));
+				if (!found) break;
+				const from = start + rest + found.index;
+				open = { from, words: from + found[0].length, html: found[0] !== '%%' };
+				rest += found.index + found[0].length;
 			} else {
-				const at = rest.indexOf(closer);
-				if (at === -1) {
-					words += rest;
-					break;
-				}
-				words += rest.slice(0, at);
-				rest = rest.slice(at + closer.length);
-				finish();
+				const closer = open.html ? '-->' : '%%';
+				const at = segment.text.indexOf(closer, rest);
+				if (at === -1) break;
+				spans.push({ from: open.from, to: start + at + closer.length, html: open.html, words: text.slice(open.words, start + at) });
+				open = null;
+				rest = at + closer.length;
 			}
 		}
 	}
 	// One left open runs to the end of the note.
-	finish();
-	return { visible, comments };
+	if (open !== null) spans.push({ from: open.from, to: text.length, html: open.html, words: text.slice(open.words) });
+	return spans;
 }
 
 export const PLUGIN_BLOCK = /^(?:[ \t]*>)*[ \t]*(?:`{3,}|~{3,})[ \t]*(?:dataview|dataviewjs|tasks|query|base)(?![\w-])/;

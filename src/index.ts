@@ -6,9 +6,9 @@
 
 // Reading a note, and what's in the vault.
 export { goesIn, prepare, type Linked, type Options, type Prepared, type Vault } from './core/prepare';
-export { splitComments, splitFrontmatter, stripComments, type NoteComment } from './core/strip';
+export { commentSpans, splitComments, splitFrontmatter, stripComments, type CommentSpan, type NoteComment } from './core/strip';
 export { segments, type Segment } from './core/code';
-export { linkPosts, wikilinks } from './core/links';
+export { linkPosts, markdownLinks, wikilinks, type MarkdownLink } from './core/links';
 export { unshown, type Unshown, type UnshownKind } from './core/unshown';
 export { linkpathOf } from './core/citations';
 export { lineBreaks, noteStyle } from './core/document';
