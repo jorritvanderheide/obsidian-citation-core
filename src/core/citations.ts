@@ -191,9 +191,13 @@ export interface LostDialog {
  * asked about whenever there's a bibliography, so an empty one can't lose them
  * all without a word. `keys` are those the check read, for the key each link
  * most likely was (`nearKey`), since Better BibTeX changing one is the usual
- * reason. `bibliography` is its name, `library.bib`, as the dialog says it.
- * `verb` is what the command does, for the button, `Export`, and `shows` what
- * a lost link does in what it makes: "it'll export as plain text".
+ * reason. `bibliography` is the name the dialog says, `library.bib`, of any
+ * bibliography the run cites from, the setting's or one under a plugin's own
+ * arguments, and null only when there is none at all: passing null for a run
+ * that has one would let its lost citations through without a word. `verb` is
+ * what the command does, for the button, `Export`, and `shows` the verb for
+ * what a lost link does in what it makes, `export` for "it'll export as plain
+ * text".
  */
 export function lostDialog(lost: Lost, keys: readonly string[], bibliography: string | null, words: { verb: string; shows: string }): LostDialog | null {
 	const count = lost.papers.length + lost.unresolved.length;
