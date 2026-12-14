@@ -84,6 +84,10 @@ describe('linkName', () => {
 	it('is the target without its folder or heading', () => {
 		expect(linkName(linkAt('[[Literature/a#Claim]]', 2)!)).toBe('a');
 	});
+
+	it('leaves out .md, which a link typed by hand can have', () => {
+		expect(linkName(linkAt('[[Literature/a.md]]', 2)!)).toBe('a');
+	});
 });
 
 describe('withPage', () => {
@@ -134,6 +138,12 @@ describe('toggleAuthor', () => {
 	it('leaves the author out, and names them again', () => {
 		expect(toggled('[[a]]')).toBe('[[a|-a]]');
 		expect(toggled('[[a|-a]]')).toBe('[[a]]');
+	});
+
+	// The filter reads `-a` against the key; `-a.md` it doesn't.
+	it('names a link written with .md by its key', () => {
+		expect(toggled('[[a.md]]')).toBe('[[a.md|-a]]');
+		expect(toggled('[[a.md|-a]]')).toBe('[[a.md]]');
 	});
 
 	it('keeps the page, and everything around the name', () => {

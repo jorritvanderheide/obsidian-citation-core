@@ -92,10 +92,14 @@ export function linkAt(line: string, ch: number): LinkSpan | null {
 /** A link's target without its heading, `a` for `[[a#Methods]]`. */
 const noteOf = (link: LinkSpan) => link.target.replace(/#.*$/, '').trim();
 
-/** The name a link cites by: its target without a folder or a heading. */
+/**
+ * The name a link cites by: its target without a folder, a heading or `.md`,
+ * as `citationLink` names it. The filter finds the key in a label only as a
+ * word of its own, so `-a.md` would leave the author in.
+ */
 export function linkName(link: LinkSpan): string {
 	const target = noteOf(link);
-	return target.split('/').pop() ?? target;
+	return (target.split('/').pop() ?? target).replace(/\.md$/i, '');
 }
 
 /**

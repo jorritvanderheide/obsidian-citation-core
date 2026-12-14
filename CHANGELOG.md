@@ -6,6 +6,10 @@ Each version is a tag, and a plugin pins only a tagged commit.
 
 ## Unreleased
 
+- `linkName`, and so `withPage` and `toggleAuthor`, name a link typed with
+  `.md`, `[[marsh2024.md]]`, without it, as `citationLink` already did. Before,
+  Toggle author in citation wrote `-marsh2024.md`, which the filter doesn't
+  read as leaving the author out, so the export still named them.
 - `runCheck` throws an `ExportError` when the filter's report isn't in the shape
   it should be, as it already did when there was no report. Before, it was a
   plain `Error`, so a plugin had to recognise it by its words. The message is
