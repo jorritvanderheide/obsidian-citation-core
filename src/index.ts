@@ -11,7 +11,7 @@ export { segments, type Segment } from './core/code';
 export { linkPosts, markdownLinks, wikilinks, type MarkdownLink } from './core/links';
 export { unshown, type Unshown, type UnshownKind } from './core/unshown';
 export { linkpathOf } from './core/citations';
-export { lineBreaks, noteStyle } from './core/document';
+export { noteStyle } from './core/document';
 
 // What cites, and the check before a run; how every run reads a note and formats its citations.
 export { checkArgs, citingArgs, readingArgs, type Reading } from './core/document';

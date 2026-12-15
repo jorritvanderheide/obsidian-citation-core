@@ -4,6 +4,12 @@ What changed in each version of the core, newest first. A plugin's own
 changelog says what of this its users notice, in the release that moves to it.
 Each version is a tag, and a plugin pins only a tagged commit.
 
+## Unreleased
+
+- **Breaking:** `lineBreaks` is no longer exported. No plugin imports it,
+  since each reads the setting through `hardLineBreaks(app)`, which still
+  uses it.
+
 ## 0.13.0
 
 - `toggleAuthor` and `withPage` read a label as the filter does: `-@a` leaves
